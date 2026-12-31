@@ -238,6 +238,10 @@ textarea:focus {
   font-family: var(--hebrew);
   direction: rtl;
 }
+/* Layouts place each label by its left or right end; rtl would swap the two. */
+svg.diagram-paper.hebrew {
+  direction: ltr;
+}
 textarea.code,
 .code {
   font-family: var(--mono);

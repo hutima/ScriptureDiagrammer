@@ -111,8 +111,8 @@ export function DiagramCanvas() {
   // Two-source comparison (desktop only); takes precedence only when no contested
   // preview comparison is active.
   const sourceCompareOn = useEditorStore((s) => s.sourceCompare.on);
-  // No second source parses the Septuagint, so the comparison stays hidden there.
-  const compareSources = sourceCompareOn && sourceOfDoc(doc) !== 'swete-lxx-lowfat'
+  // The Septuagint is paired with the Hebrew; the Hebrew has no second source.
+  const compareSources = sourceCompareOn && doc.language !== 'hbo'
     && !viewport.isMobile && !sideBySide && !singlePreview;
   // Edit-mode before/after: original parse vs the current edits (needs a base).
   const compareToBase = useEditorStore((s) => s.compareToBase);
