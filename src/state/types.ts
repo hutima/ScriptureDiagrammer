@@ -124,6 +124,8 @@ export interface SearchPrefill {
   text: string;
   /** The word's language, so the Search tab opens the matching corpus. */
   language: Language;
+  /** Search the Septuagint rather than the Greek NT. */
+  corpus?: 'lxx';
 }
 
 export interface EditorState {

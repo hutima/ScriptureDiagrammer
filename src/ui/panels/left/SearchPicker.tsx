@@ -14,6 +14,9 @@ import {
   OPENTEXT_BOOKS,
   OT_BOOKS,
 } from '@/io';
+import { loadSweteBooks, loadSweteChapter, loadSweteTrees, sweteLocation, type SweteBook } from '@/io/swete';
+import { searchSwete, searchSweteTrees, type SweteHit, type SweteResult } from '@/io/sweteSearch';
+import { sweteRefOfTitle, type SweteTrees } from '@/io/sweteExpand';
 import type {
   Degree,
   Gender,
@@ -53,8 +56,13 @@ import { OfflineDownload } from './OfflineDownload';
  * (macula-hebrew WLC), which ships one file per CHAPTER — so the Hebrew search adds a chapter selector and is scoped to a
  * chapter. The morphology filters follow the language: the Greek ones (tense /
  * voice / mood / case / degree) are hidden for Hebrew, which has none of them.
+ * The Septuagint (Swete) is searched in its compact book files (`sweteSearch`),
+ * one book or all of them; its parsing has no degree.
  */
-type Source = 'sblgnt' | 'nestle1904' | 'opentext' | 'ot';
+type Source = 'sblgnt' | 'nestle1904' | 'opentext' | 'ot' | 'lxx';
+
+/** Book numbers only mean the same thing within one of these. */
+const corpusOf = (source: Source) => (source === 'ot' || source === 'lxx' ? source : 'nt');
 
 /** Sentinel book value for the "whole testament" scope in the book selector. */
 const ALL = -1;
@@ -64,9 +72,10 @@ const GREEK_ONLY_FIELDS = ['tense', 'voice', 'mood', 'case', 'degree'] as const;
 
 /** Drop the criteria that don't apply to `source` (Greek cases/tenses for Hebrew). */
 function applicableQuery(source: Source, q: SearchQuery): SearchQuery {
-  if (source !== 'ot') return q;
+  if (source !== 'ot' && source !== 'lxx') return q;
   const next = { ...q };
-  for (const f of GREEK_ONLY_FIELDS) delete next[f];
+  if (source === 'lxx') delete next.degree;
+  else for (const f of GREEK_ONLY_FIELDS) delete next[f];
   return next;
 }
 
@@ -197,22 +206,28 @@ export function SearchPicker() {
   const searchPrefill = useEditorStore((s) => s.searchPrefill);
   const setSearchPrefill = useEditorStore((s) => s.setSearchPrefill);
 
-  const [source, setSource] = useState<Source>('sblgnt'); // the default Greek edition
-  const [bookNum, setBookNum] = useState(4); // John (bundled offline for SBLGNT)
+  // An open Septuagint passage starts the search on its own book.
+  const [source, setSource] = useState<Source>(() => (sweteLocation(openDocId) ? 'lxx' : 'sblgnt')); // else the default Greek edition
+  const [bookNum, setBookNum] = useState(() => sweteLocation(openDocId)?.book ?? 4); // else John (bundled offline for SBLGNT)
   const [passages, setPassages] = useState<KrDocument[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState<SearchQuery>({});
   const [corpusResult, setCorpusResult] = useState<SearchResult | null>(null);
   const [progress, setProgress] = useState<CorpusProgress | null>(null);
+  const [sweteBooks, setSweteBooks] = useState<SweteBook[]>([]);
+  const [sweteTrees, setSweteTrees] = useState<{ num: number; trees: SweteTrees } | null>(null);
+  const [sweteCorpus, setSweteCorpus] = useState<SweteResult | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const sweepRef = useRef<AbortController | null>(null);
 
   const isOt = source === 'ot';
+  const isLxx = source === 'lxx';
   const allScope = bookNum === ALL;
-  const books = booksFor(source);
-  const book = books.find((b) => b.num === bookNum) ?? books[0]!;
-  const testament = isOt ? 'Old Testament' : 'New Testament';
-  const bookLabel = allScope ? `the ${testament}` : book.name;
+  const books: { num: number; name: string }[] = isLxx ? sweteBooks : booksFor(source);
+  const book = books.find((b) => b.num === bookNum) ?? books[0];
+  const testament = isOt ? 'Old Testament' : isLxx ? 'Septuagint' : 'New Testament';
+  const bookLabel = allScope ? `the ${testament}` : (book?.name ?? 'the book');
 
   /** Load one whole book (all chapters, for the OT) by number, for the source. */
   const loadByNum = (num: number): Promise<KrDocument[]> =>
@@ -250,9 +265,11 @@ export function SearchPicker() {
   const lastLoaded = useRef<string>('');
   useEffect(() => {
     if (allScope) {
+      lastLoaded.current = '';
       setPassages(null);
       return;
     }
+    if (isLxx) return;
     const key = `${source}:${bookNum}`;
     if (lastLoaded.current === key) return;
     lastLoaded.current = key;
@@ -261,12 +278,40 @@ export function SearchPicker() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [source, bookNum, allScope]);
 
+  // The Septuagint book list comes from the data; then one book's compact file.
+  useEffect(() => {
+    if (!isLxx) return;
+    let live = true;
+    const run = async () => {
+      setError(null);
+      try {
+        const list = sweteBooks.length ? sweteBooks : await loadSweteBooks();
+        if (!live) return;
+        if (!sweteBooks.length) setSweteBooks(list);
+        const wanted = list.find((b) => b.num === bookNum);
+        if (!wanted || sweteTrees?.num === wanted.num) return;
+        setLoading(true);
+        const trees = await loadSweteTrees(wanted);
+        if (live) setSweteTrees({ num: wanted.num, trees });
+      } catch (e) {
+        if (live) setError((e as Error).message);
+      }
+      if (live) setLoading(false);
+    };
+    void run();
+    return () => {
+      live = false;
+      setLoading(false);
+    };
+  }, [isLxx, bookNum, sweteBooks, sweteTrees, attempt]);
+
   // A changed query / scope / source invalidates any in-flight or finished sweep.
   useEffect(() => {
     sweepRef.current?.abort();
     sweepRef.current = null;
     setProgress(null);
     setCorpusResult(null);
+    setSweteCorpus(null);
   }, [query, source, bookNum]);
 
   // Cancel a running sweep if the panel unmounts.
@@ -277,7 +322,7 @@ export function SearchPicker() {
   // user just hits "Search {Testament}". Clear it so it fires once.
   useEffect(() => {
     if (!searchPrefill) return;
-    setSource(searchPrefill.language === 'hbo' ? 'ot' : 'sblgnt');
+    setSource(searchPrefill.language === 'hbo' ? 'ot' : searchPrefill.corpus ?? 'sblgnt');
     setBookNum(ALL);
     setQuery({ text: searchPrefill.text });
     setSearchPrefill(null);
@@ -286,14 +331,14 @@ export function SearchPicker() {
   const changeSource = (next: Source) => {
     setSource(next);
     setError(null);
+    setLoading(false);
     setQuery((q) => applicableQuery(next, q));
-    const list = booksFor(next);
-    // Reset the book when crossing the Greek/Hebrew boundary (book numbers
-    // overlap between corpora) or when the current book isn't in the new source.
-    // The whole-testament scope carries across (both corpora support it).
-    const crossCorpus = (next === 'ot') !== (source === 'ot');
-    if (bookNum !== ALL && (crossCorpus || !list.some((b) => b.num === bookNum))) {
-      setBookNum(defaultBook(next));
+    // Reset the book when crossing corpora (their book numbers overlap) or when
+    // the current book isn't in the new source. The whole-corpus scope carries across.
+    const crossCorpus = corpusOf(next) !== corpusOf(source);
+    if (bookNum !== ALL && (crossCorpus || !booksFor(next).some((b) => b.num === bookNum))) {
+      // The Septuagint starts at the open book.
+      setBookNum(next === 'lxx' ? (sweteLocation(openDocId)?.book ?? 1) : defaultBook(next));
     }
   };
 
@@ -302,10 +347,19 @@ export function SearchPicker() {
   const active = !isEmptyQuery(query);
 
   const result = useMemo(
-    () => (!allScope && passages && active ? searchPassages(passages, query) : null),
-    [allScope, passages, active, query],
+    () => (!allScope && !isLxx && passages && active ? searchPassages(passages, query) : null),
+    [allScope, isLxx, passages, active, query],
   );
-  const shown = allScope ? corpusResult : result;
+  const sweteBook = sweteBooks.find((b) => b.num === bookNum);
+  const sweteReady = !!sweteBook && sweteTrees?.num === bookNum;
+  const sweteOne = useMemo(
+    () => (isLxx && sweteBook && sweteTrees?.num === bookNum && active
+      ? searchSweteTrees(sweteBook, sweteTrees.trees, applicableQuery('lxx', query))
+      : null),
+    [isLxx, sweteBook, sweteTrees, bookNum, active, query],
+  );
+  const swete = isLxx ? (allScope ? sweteCorpus : sweteOne) : null;
+  const shown = isLxx ? swete : allScope ? corpusResult : result;
 
   /** Stream the query across every book of the testament, book by book. */
   const runSweep = async () => {
@@ -313,16 +367,23 @@ export function SearchPicker() {
     const ac = new AbortController();
     sweepRef.current = ac;
     setError(null);
-    setCorpusResult({ hits: [], total: 0, capped: false });
+    if (isLxx) setSweteCorpus({ hits: [], total: 0, capped: false, failed: [] });
+    else setCorpusResult({ hits: [], total: 0, capped: false });
     setProgress({ done: 0, total: books.length, current: books[0]?.name ?? '', matches: 0 });
     try {
-      const res = await searchCorpus(books, loadByNum, applicableQuery(source, query), {
-        signal: ac.signal,
-        onProgress: setProgress,
-        onPartial: setCorpusResult,
-        afterBook: evictByNum,
-      });
-      if (!ac.signal.aborted) setCorpusResult(res);
+      const q = applicableQuery(source, query);
+      const report = { signal: ac.signal, onProgress: setProgress };
+      if (isLxx) {
+        const res = await searchSwete(sweteBooks, q, { ...report, onPartial: setSweteCorpus });
+        if (!ac.signal.aborted) setSweteCorpus(res);
+      } else {
+        const res = await searchCorpus(books, loadByNum, q, {
+          ...report,
+          onPartial: setCorpusResult,
+          afterBook: evictByNum,
+        });
+        if (!ac.signal.aborted) setCorpusResult(res);
+      }
     } catch (e) {
       if (!ac.signal.aborted) setError((e as Error).message);
     } finally {
@@ -359,6 +420,41 @@ export function SearchPicker() {
       setGntContext(passages, hit.docIndex);
     }
   };
+
+  const openSweteHit = async (hit: SweteHit) => {
+    setError(null);
+    try {
+      const docs = await loadSweteChapter(hit.book, hit.chapter);
+      const doc = docs[hit.sentence]!;
+      const token = doc.tokens[hit.word]!;
+      loadDocument(doc, { corpus: 'ot' });
+      setMode('parsed');
+      const node = doc.syntax.nodes.find((n) => n.tokenIds.includes(token.id));
+      select(node ? { nodeId: node.id } : { tokenId: token.id });
+      setGntContext(docs, hit.sentence);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+
+  // A whole-corpus search spans books, so its lines name the book too.
+  const rows = swete
+    ? swete.hits.map((hit) => ({
+        key: `${hit.book.code}:${hit.chapter}:${hit.sentence}:${hit.word}`,
+        title: hit.title,
+        ref: allScope ? hit.title : sweteRefOfTitle(hit.title),
+        isOpen: openDocId.startsWith(`swete_${hit.book.code}_${hit.chapter}_`) && openDocId.endsWith(`_${hit.sentence}`),
+        token: hit.token,
+        open: () => openSweteHit(hit),
+      }))
+    : ((shown as SearchResult | null)?.hits ?? []).map((hit) => ({
+        key: `${hit.doc.id}:${hit.token.id}`,
+        title: hit.doc.title,
+        ref: allScope ? hit.doc.title : verse(hit.doc.title),
+        isOpen: hit.doc.id === openDocId,
+        token: hit.token,
+        open: () => openHit(hit),
+      }));
 
   return (
     <div className="gnt-picker">
@@ -397,6 +493,7 @@ export function SearchPicker() {
           <option value="nestle1904">Greek NT — Nestle 1904 (Lowfat, legacy)</option>
           <option value="opentext">Greek NT — OpenText.org</option>
           <option value="ot">Hebrew Bible — WLC (macula)</option>
+          <option value="lxx">Septuagint — Swete (experimental)</option>
         </select>
       </label>
       <div className="row">
@@ -460,7 +557,7 @@ export function SearchPicker() {
         )}
         <MorphSelect label="Number" value={query.number} options={NUMBER_OPTIONS} onChange={(v) => update({ number: v })} />
         <MorphSelect label="Gender" value={query.gender} options={GENDER_OPTIONS} onChange={(v) => update({ gender: v })} />
-        {!isOt && (
+        {!isOt && !isLxx && (
           <MorphSelect label="Degree" value={query.degree} options={DEGREE_OPTIONS} onChange={(v) => update({ degree: v })} />
         )}
       </div>
@@ -468,7 +565,7 @@ export function SearchPicker() {
       <div className="row search-controls">
         {loading && <span style={{ fontSize: 12, color: 'var(--ink-soft, #667)' }}>Loading {bookLabel}…</span>}
         {allScope && !progress && (
-          <button className="mini" disabled={!active} onClick={runSweep} title={`Search all ${books.length} books`}>
+          <button className="mini" disabled={!active || !books.length} onClick={runSweep} title={`Search all ${books.length} books`}>
             Search {testament}
           </button>
         )}
@@ -477,6 +574,16 @@ export function SearchPicker() {
         </button>
       </div>
       {error && <p style={{ color: 'var(--danger)', fontSize: 12 }}>{error}</p>}
+      {error && isLxx && !loading && (
+        <button className="mini" onClick={() => setAttempt((n) => n + 1)}>
+          Retry
+        </button>
+      )}
+      {!!swete?.failed.length && (
+        <p style={{ color: 'var(--danger)', fontSize: 12 }}>
+          Not searched (could not load): {swete.failed.join(', ')}.
+        </p>
+      )}
 
       {shown && (
         <div className="gnt-passages">
@@ -492,22 +599,20 @@ export function SearchPicker() {
             </span>
           </div>
           <ul className="gnt-list">
-            {shown.hits.map((hit) => {
-              const isOpen = hit.doc.id === openDocId;
-              const gloss = tidyGloss(hit.token.gloss);
+            {rows.map((row) => {
+              const gloss = tidyGloss(row.token.gloss);
               return (
-                <li key={`${hit.doc.id}:${hit.token.id}`}>
+                <li key={row.key}>
                   <button
-                    className={`search-hit${isOpen ? ' checked' : ''}`}
-                    onClick={() => openHit(hit)}
-                    title={`Open ${hit.doc.title}`}
+                    className={`search-hit${row.isOpen ? ' checked' : ''}`}
+                    onClick={row.open}
+                    title={`Open ${row.title}`}
                   >
-                    {/* A whole-testament sweep spans books, so name the book too. */}
-                    <span className="gnt-ref">{allScope ? hit.doc.title : verse(hit.doc.title)}</span>
+                    <span className="gnt-ref">{row.ref}</span>
                     <span className="search-hit-body">
-                      <span className={`${isOt ? 'hebrew' : 'greek'} search-hit-surface`}>{hit.token.surface}</span>
+                      <span className={`${isOt ? 'hebrew' : 'greek'} search-hit-surface`}>{row.token.surface}</span>
                       <span className="search-codes">
-                        {morphCodes(hit.token).map((c, i) => (
+                        {morphCodes(row.token).map((c, i) => (
                           <span key={i} className="search-code">
                             {c.text}
                           </span>
@@ -528,7 +633,7 @@ export function SearchPicker() {
             ? active
               ? `Press “Search ${testament}” to sweep all ${books.length} books.`
               : `Enter a word or filter, then search the whole ${testament}.`
-            : passages
+            : (isLxx ? sweteReady : passages)
               ? `Enter a word or choose a morphology filter to search ${bookLabel}.`
               : ''}
         </p>
@@ -536,7 +641,7 @@ export function SearchPicker() {
 
       {/* Offline download of the whole testament (the OpenText alt source isn't
           warmed yet, so it's offered for the two default corpora). */}
-      {source !== 'opentext' && <OfflineDownload corpus={isOt ? 'ot' : 'nt'} testament={testament} />}
+      {source !== 'opentext' && !isLxx && <OfflineDownload corpus={isOt ? 'ot' : 'nt'} testament={testament} />}
     </div>
   );
 }

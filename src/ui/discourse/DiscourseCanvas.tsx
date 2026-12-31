@@ -19,6 +19,8 @@ function sourceMetaLabel(doc: { sourceId: string; editionId?: string }): string 
   switch (doc.sourceId) {
     case 'opentext':
       return 'OpenText';
+    case 'swete-lxx-lowfat':
+      return 'Swete LXX';
     case 'english-kjv':
       return 'KJV';
     case 'english-asv':

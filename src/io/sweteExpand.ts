@@ -47,27 +47,45 @@ function must<T>(value: T | undefined): T {
   return value;
 }
 
-/** Sentences with a verse in `chapterLabel` ('' for a book without chapters). */
+/** The chapter label of a verse reference ('' in a book without chapters). */
+export const sweteChapterOfRef = (ref: string) => (ref.includes(':') ? ref.split(':')[0]! : '');
+
+/** A sentence's words in reading order, verse runs, and verse labels. */
+export function readSweteSentence([, rows, , verses, explicit]: SweteTrees['sentences'][number]) {
+  const runs: [number, string][] = typeof verses === 'string' ? [[0, verses]] : verses;
+  const words = rows.map((packed, i) => {
+    const [, row, punct] = must(/^(\d+)(.*)$/.exec(String(packed)) ?? undefined);
+    let ref = '';
+    for (const [from, value] of runs) if (from <= i) ref = value;
+    return { row: Number(row), punct: punct ?? '', ref };
+  });
+  return { words, refs: explicit ?? runs.map(([, ref]) => ref) };
+}
+
+/** One row of the word table, with its lemma and morphology looked up. */
+export function sweteWord(book: SweteTrees, row: number) {
+  const [surface, lemmaAt, morph, ...gloss] = must(book.words[row]).split(' ');
+  const entry = must(book.lemmas[Number(lemmaAt)]);
+  const [lemma, strong] = Array.isArray(entry) ? entry : [entry, undefined];
+  const values = must(book.morphs[Number.parseInt(must(morph), 10)]).split('|');
+  return { surface: must(surface), lemma, strong, values, gloss: gloss.join(' '), provisional: must(morph).endsWith('?') };
+}
+
+/** Sentences with a verse in `chapterLabel` ('' for a book without chapters; null for all). */
 export function expandSweteChapter(
   book: SweteTrees,
-  chapterLabel: string,
+  chapterLabel: string | null,
 ): { xml: string; sentences: SweteSentence[] } {
   const sentences: SweteSentence[] = [];
   const xml: string[] = [`<book name="${escape(book.work)}">`];
 
-  for (const [number, rows, tree, verses, explicit] of book.sentences) {
-    const runs: [number, string][] = typeof verses === 'string' ? [[0, verses]] : verses;
-    const refs = explicit ?? runs.map(([, ref]) => ref);
-    if (!refs.some((ref) => (ref.includes(':') ? ref.split(':')[0] : '') === chapterLabel)) continue;
+  for (const sentence of book.sentences) {
+    const [number, , tree] = sentence;
+    const { words: read, refs } = readSweteSentence(sentence);
+    if (chapterLabel !== null && !refs.some((ref) => sweteChapterOfRef(ref) === chapterLabel)) continue;
 
     const prefix = book.work + String(number).padStart(5, '0');
-    const words = rows.map((packed, i) => {
-      const [, row, punct] = must(/^(\d+)(.*)$/.exec(String(packed)) ?? undefined);
-      const [surface, lemma, morph, ...gloss] = must(book.words[Number(row)]).split(' ');
-      let ref = '';
-      for (const [from, value] of runs) if (from <= i) ref = value;
-      return { surface: must(surface), lemma: must(book.lemmas[Number(lemma)]), morph: must(morph), gloss: gloss.join(' '), punct: punct ?? '', ref };
-    });
+    const words = read.map((w) => ({ ...sweteWord(book, w.row), punct: w.punct, ref: w.ref }));
 
     const parts = must(tree.match(/[()]|[^()\s]+/g) ?? undefined);
     let cursor = 0;
@@ -81,14 +99,12 @@ export function expandSweteChapter(
         previousWord = at;
         const word = must(words[at - 1]);
         const [, , role, head] = must(book.labels[label!]).split('|');
-        const values = must(book.morphs[Number.parseInt(word.morph, 10)]).split('|');
-        const [lemma, strong] = Array.isArray(word.lemma) ? word.lemma : [word.lemma, undefined];
-        return `<w${MORPH.map((key, i) => attr(key, values[i])).join('')}`
+        return `<w${MORPH.map((key, i) => attr(key, word.values[i])).join('')}`
           + attr('n', prefix + String(at).padStart(4, '0'))
-          + attr('lemma', lemma) + attr('role', role) + attr('head', head ? 'true' : undefined)
-          + attr('gloss', word.gloss) + attr('strong', strong)
+          + attr('lemma', word.lemma) + attr('role', role) + attr('head', head ? 'true' : undefined)
+          + attr('gloss', word.gloss) + attr('strong', word.strong)
           + attr('osisId', `${book.work}.${word.ref}!${at}`)
-          + attr('provisional', word.morph.endsWith('?') ? 'true' : undefined)
+          + attr('provisional', word.provisional ? 'true' : undefined)
           + `>${escape(word.surface)}</w>`;
       }
       const [label, given] = must(parts[cursor++]).split(':').map(Number);
