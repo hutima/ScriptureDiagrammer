@@ -1,3 +1,4 @@
+import { validateSourceConstituency } from './validateSourceConstituency';
 import type { KrDocument, SyntaxNode, Token } from '@/domain/schema';
 
 /**
@@ -39,7 +40,8 @@ const PREDICATION_ROLES = new Set([
 ]);
 
 export function validateConvertedDocument(doc: KrDocument): ValidationResult {
-  const errors: string[] = [];
+  // A skipped word can be absent from both tokens and the syntax graph.
+  const { errors } = validateSourceConstituency(doc);
   const warnings: string[] = [];
   const { nodes, relations, rootId } = doc.syntax;
 

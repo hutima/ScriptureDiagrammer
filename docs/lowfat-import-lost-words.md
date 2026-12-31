@@ -1,39 +1,47 @@
-# To investigate: the Lowfat import drops words in one kind of coordination
+# Fixed — Lowfat dropped words in coordinated prepositional phrases
 
-Status: open, not fixed. Found 2026-12-31 while importing machine-made Septuagint trees in the Lowfat format.
-
-## What happens
-
-`lowfatToDocuments` (`src/io/lowfat.ts`) returns fewer tokens than the sentence has `<w>` elements when a coordinated prepositional group
-(`rule="PpaPp"`) has a **bare preposition word** as its second member instead of a `<wg class="pp">`. The conjunction between the members gets no token.
-Nothing reports it: `validateConvertedDocument` finds no error, and all five layouts draw the sentence without the word.
-
-Smallest case (all other words of the sentence arrive):
+The smallest example lost καὶ before the final bare ἀπὸ. The regression
+test wraps this group in a clause with the verb φεύγει.
 
 ```xml
 <wg class="pp" rule="PpaPp" role="adv">
   <wg class="pp" rule="PrepNp" head="true"><w class="prep">ἀπὸ</w><w class="noun" head="true">ἐχθρῶν</w></wg>
-  <w class="conj">καὶ</w>            <!-- lost -->
-  <w class="prep">ἀπὸ</w>            <!-- a bare word, not a wg -->
+  <w class="conj">καὶ</w>
+  <w class="prep">ἀπὸ</w>
 </wg>
 ```
 
-With `<wg class="pp" rule="PrepNp">ἀπὸ φίλων</wg>` as the second member nothing is lost.
+## Confirmed cause and fix
 
-## How often
+In `src/io/lowfat.ts`, `PpaPp` reaches `convertPp`. The old code took
+the bare preposition as governor and the first, head-marked PP as its
+object. It visited only those two children. This skipped the conjunction
+and could skip entire intervening phrases. With two complete PPs there
+was no direct preposition, so the group already fell back to `convertPhrase`.
 
-4 sentences in the 20 Septuagint books imported: Wisdom 10:12, Numbers 4:49 and Ezekiel 43:15 lose one καί; Ezekiel 45:15 loses four words (καὶ εἰς ὁλοκαυτώματα καὶ),
-so there a whole member goes, not only the conjunction. Not checked: whether MACULA's own Greek files contain this shape.
+The suspected `members.length < 2` check belongs to `convertContrastivePp`
+(e.g. `notPPbutPP`). It never ran here. Coordinated PPs now go directly
+to `convertPhrase`, which visits every child and assigns coordinator and
+conjunct relations. The renderer is unchanged.
 
-## Where to look
+## Safeguards and coverage
 
-- The coordination of prepositional phrases in `src/io/lowfat.ts`: members are collected as constituent PPs, and connectors are attached only on that path
-  (`if (members.length < 2) return this.convertPhrase(el)`). Suspected, not confirmed: with a bare second member the count is 1, and `convertPhrase` then skips the conjunction.
-- The conversion serves the rendering engine closely, so check the effect of any change on the layouts (snapshots) and not only on the token count.
+- The importer checks the number of tokens against the sentence's original
+  word count, even without a saved source tree. A mismatch stops the import
+  with the book, sentence number and counts. A sentence with words and no
+  word group also raises an error.
+- The old graph checks could only inspect tokens that existed.
+  `validateConvertedDocument` now also checks the preserved source tree
+  when available, catching words missing from both tokens and syntax nodes.
+- Run `npm test -- tests/lowfat-word-coverage.test.ts`. Before the fix,
+  all 26 bundled Greek Lowfat XML files passed (1,402 sentences, 22,846 word
+  occurrences including overlapping fixtures). The test compares token IDs
+  and surfaces in reading order using the positional source IDs. It also
+  checks the small example in Kellogg-Reed, Phrase/Block, Dependency,
+  Dependency Tree and Constituency.
 
-## Suggested first steps
-
-1. A test that every `<w>` of a sentence becomes a token, run over the bundled texts as well.
-2. If the shape is judged invalid input, report it as a validation error rather than losing words silently.
-
-The producer shares the blame: the trees should not leave a preposition without its object. GNTReader's exporter can be changed as well.
+The original report covered 20 machine-generated Septuagint books. Wisdom
+10:12, Numbers 4:49 and Ezekiel 43:15 each lost one conjunction. Ezekiel
+45:15 lost καὶ εἰς ὁλοκαυτώματα καὶ. Those XML files are outside this
+repository. A synthetic three-member regression covers the reported
+four-word omission without claiming to reproduce the full verse.
