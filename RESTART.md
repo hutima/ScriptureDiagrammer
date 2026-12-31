@@ -4,7 +4,9 @@
 
 Present: word glosses, Strong's numbers, provisional marks, lettered references (Esther prologue:1), retry after a failed load, Save offline, source credit in About and in exports. Document ids no longer carry the data revision; edits saved under older ids are moved over.
 
-Still missing compared with the Greek NT and Hebrew: English translation (needs a verse map from Swete's numbering to the BSB; the Greek-only books can use GNTReader's `english-lxx/`), search, discourse mode, split view and compare. "Find everywhere" on an LXX word searches the NT.
+English: `src/io/sweteEnglish.ts` shows whole verses, not linked word by word. Books shared with the Hebrew Bible use the bundled BSB through GNTReader's `lxx-verse-map.json` and `src/io/bsbVersification.json` (the bundled files are numbered as the Hebrew; `scripts/build-bsb-versification.py` writes the table). The Greek-only books, Esther and Daniel use GNTReader's `english-lxx/`: World English Bible, or machine translation with a warning.
+
+Still missing compared with the Greek NT and Hebrew: search (a Greek word is looked up in the NT, and says so), discourse mode, split view and compare. The verse map is made by script and checked by sample: a Greek verse that covers two English ones may show only one.
 
 > Fixed Lowfat word loss in coordinated prepositional phrases. See [cause, validation and regression tests](docs/lowfat-import-lost-words.md).
 

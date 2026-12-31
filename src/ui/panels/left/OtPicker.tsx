@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useEditorStore } from '@/state';
 import { cacheSweteBook, loadSweteBooks, loadSweteChapter, sweteLocation, type SweteBook } from '@/io/swete';
+import { cacheSweteEnglish } from '@/io/sweteEnglish';
 import { OT_BOOKS, cacheOtChapter, loadOtChapter, combinePassage, type OtBook } from '@/io';
 import type { KrDocument } from '@/domain/schema';
 import { applyStoredPatch } from '@/persistence';
@@ -153,7 +154,9 @@ function PassagePicker({ source, books }: { source: 'hebrew' | 'swete'; books: O
 
   const saveOffline = async (b: OtBook, ch: number) => {
     setCacheState('saving');
-    const saved = source === 'swete' ? cacheSweteBook(b) : cacheOtChapter(b, ch);
+    const saved = source === 'swete'
+      ? Promise.all([cacheSweteBook(b), cacheSweteEnglish((b as SweteBook).code)]).then((r) => r.every(Boolean))
+      : cacheOtChapter(b, ch);
     setCacheState((await saved) ? 'saved' : 'error');
   };
 

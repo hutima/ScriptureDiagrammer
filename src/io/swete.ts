@@ -19,13 +19,15 @@ function baseUrl(): string {
   const url: string = import.meta.env.VITE_LXX_TREES_URL || 'https://hutima.github.io/GNTReader/lxx-trees/';
   return url.endsWith('/') ? url : `${url}/`;
 }
+/** A file published beside `lxx-trees/` (the verse map, `english-lxx/`). */
+export const sweteDataUrl = (path: string) => baseUrl().replace(/[^/]+\/$/, '') + path;
 const indexUrl = () => `${baseUrl()}index.json`;
 const bookUrl = (book: SweteBook) => `${baseUrl()}${book.code}.json?v=${book.revision}`;
 
 /** The service worker's runtime cache (see src/sw.ts). */
-const CORPUS_CACHE = 'gnt-books-v1';
+export const CORPUS_CACHE = 'gnt-books-v1';
 
-async function fetchJson(url: string, what: string, init?: RequestInit): Promise<unknown> {
+export async function fetchJson(url: string, what: string, init?: RequestInit): Promise<unknown> {
   let response: Response;
   try {
     response = await (init ? fetch(url, init) : fetch(url));
