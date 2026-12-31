@@ -103,6 +103,15 @@ export function AboutModal({ onClose }: { onClose: () => void }) {
               (CC BY 4.0).
             </li>
             <li>
+              <strong>Septuagint (experimental)</strong> — H. B. Swete’s Greek text from First1KGreek
+              (CC BY‑SA 4.0), with corrections, supplements, word analyses and glosses from the
+              projects listed in{' '}
+              <a href="https://github.com/hutima/GNTReader/blob/main/docs/data-sources-and-licenses.md" target="_blank" rel="noopener noreferrer">
+                Swete credits
+              </a>
+              . The syntax trees are machine‑generated, provisional, and may contain errors.
+            </li>
+            <li>
               <strong>English parallel text</strong> — the{' '}
               <a href="https://berean.bible" target="_blank" rel="noopener noreferrer">
                 Berean Standard Bible

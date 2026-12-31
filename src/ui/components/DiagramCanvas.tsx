@@ -1,3 +1,5 @@
+import { sweteRefOfTitle } from '@/io/sweteExpand';
+import { sourceOfDoc } from '@/io/sources';
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useEditorStore, useGuidedStore } from '@/state';
@@ -1680,7 +1682,8 @@ function buildSourceItems(doc: KrDocument): SourceItem[] {
       : [root];
   for (const s of sentenceRoots) {
     if (!s) continue;
-    const label = s.label || verseOf(doc.title);
+    const label = s.label
+      || (sourceOfDoc(doc) === 'swete-lxx-lowfat' ? sweteRefOfTitle(doc.title) : verseOf(doc.title));
     const seen = new Set<string>();
     const stack = [s.id];
     while (stack.length) {

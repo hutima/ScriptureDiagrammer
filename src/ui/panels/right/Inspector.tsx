@@ -332,6 +332,11 @@ function TokenInspector({
           <input type="text" value={token.gloss ?? ''} onChange={(e) => onChange({ gloss: e.target.value })} />
         </label>
       </div>
+      {morph.extra?.provisional && (
+        <p style={{ margin: '2px 0 6px', fontSize: 12, color: 'var(--ink-soft, #667)' }}>
+          Provisional: the parsing and gloss of this word are low confidence.
+        </p>
+      )}
       {onSearchLemma && (
         <p className="strongs-row" style={{ margin: '2px 0 6px', fontSize: 12, color: 'var(--ink-soft, #667)' }}>
           {strong && <>Strong’s </>}

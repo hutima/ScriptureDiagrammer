@@ -112,6 +112,8 @@ function morphOf(w: Element): Morphology | undefined {
   const strong = w.getAttribute('strong');
   if (ref) extra.ref = ref;
   if (strong) extra.strong = strong;
+  // Swete LXX: the parsing behind the gloss is low confidence.
+  if (w.getAttribute('provisional')) extra.provisional = 'true';
   if (Object.keys(extra).length) {
     m.extra = extra;
     any = true;

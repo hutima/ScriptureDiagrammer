@@ -1,8 +1,10 @@
-## Swete LXX on demand — handoff (2026-12-31)
+## Swete LXX: compact source, glosses, parity (2026-12-31)
 
-ScriptureDiagrammer consumes the experimental Swete LXX Lowfat corpus from GNTReader Pages, covering 57 works and 1,163 chapters. The loader in `src/io/swete.ts` reads the index without caching and fetches chapters using their revision as a query parameter. It converts Greek Lowfat XML with the default Nestle dialect and attributes the source to `swete-lxx-lowfat`.
+`src/io/swete.ts` reads one compact file per book from `https://hutima.github.io/GNTReader/lxx-trees/` (57 works, 14.5 MB, written by GNTReader's `scripts/generate/publish-lxx-trees.ts`) and `src/io/sweteExpand.ts` turns a chapter into Lowfat XML in memory. The old `lxx-lowfat/` chapter files are no longer read. Set `VITE_LXX_TREES_URL` to test against another copy.
 
-GNTReader e8196e0 deployed. Index and Ezekiel 45 returned HTTP 200 with CORS. Local picker checked with Ezekiel 45:15. All 2,396 tests passed with NODE_OPTIONS=--no-experimental-webstorage on Node 26. Next verify live end-to-end switching and revision changes, including unusual verse labels.
+Present: word glosses, Strong's numbers, provisional marks, lettered references (Esther prologue:1), retry after a failed load, Save offline, source credit in About and in exports. Document ids no longer carry the data revision; edits saved under older ids are moved over.
+
+Still missing compared with the Greek NT and Hebrew: English translation (needs a verse map from Swete's numbering to the BSB; the Greek-only books can use GNTReader's `english-lxx/`), search, discourse mode, split view and compare. "Find everywhere" on an LXX word searches the NT.
 
 > Fixed Lowfat word loss in coordinated prepositional phrases. See [cause, validation and regression tests](docs/lowfat-import-lost-words.md).
 

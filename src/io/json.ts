@@ -3,6 +3,7 @@ import {
   SCHEMA_VERSION,
   type KrDocument,
 } from '@/domain/schema';
+import { creditFor } from './sweteCredit';
 
 /**
  * JSON import/export with schema validation and forward-compatible migration.
@@ -11,7 +12,10 @@ import {
  */
 
 export function exportJson(doc: KrDocument): string {
-  return JSON.stringify(KrDocumentSchema.parse(doc), null, 2);
+  const parsed = KrDocumentSchema.parse(doc);
+  const credit = creditFor(parsed);
+  // Import drops the extra field; it is there for whoever reads the file.
+  return JSON.stringify(credit ? { ...parsed, attribution: credit.join(' ') } : parsed, null, 2);
 }
 
 /** Migrates a raw parsed object up to the current schema version. */

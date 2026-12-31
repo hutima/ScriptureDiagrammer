@@ -3,6 +3,7 @@ import { layoutForMode, type DiagramMode, type LayoutOptions } from '@/domain/la
 import { layoutToSvg, THEME, type SvgHighlights } from '@/domain/render';
 import { downloadBlob, downloadText, printHtmlDocument, slugify } from './download';
 import { exportJson } from './json';
+import { addCredit, creditedSize } from './sweteCredit';
 
 /**
  * IMPORT/EXPORT LAYER — JSON, SVG, and PNG rendering. Every export goes through
@@ -20,7 +21,8 @@ export function buildSvg(
   highlights?: SvgHighlights,
 ): string {
   const layout = layoutForMode(mode, doc, doc.layoutHints, opts);
-  return layoutToSvg(layout, { padding: 16, background: true, standalone: true, highlights });
+  const svg = layoutToSvg(layout, { padding: 16, background: true, standalone: true, highlights });
+  return addCredit(doc, svg, layout.width + 32, layout.height + 32);
 }
 
 /** The diagram's intrinsic pixel size (including export padding) at scale 1. */
@@ -182,8 +184,7 @@ export async function downloadDocumentPng(
 ): Promise<void> {
   const svg = buildSvg(doc, opts, mode, highlights);
   const layout = layoutForMode(mode, doc, doc.layoutHints, opts);
-  const naturalWidth = layout.width + 32;
-  const naturalHeight = layout.height + 32;
+  const { width: naturalWidth, height: naturalHeight } = creditedSize(doc, layout.width + 32, layout.height + 32);
   const effective = clampPngScale(naturalWidth, naturalHeight, scale);
   const width = naturalWidth * effective;
   const height = naturalHeight * effective;
