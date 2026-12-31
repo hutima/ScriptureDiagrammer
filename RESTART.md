@@ -1,3 +1,9 @@
+## Swete LXX on demand — handoff (2026-12-31)
+
+ScriptureDiagrammer consumes the experimental Swete LXX Lowfat corpus from GNTReader Pages, covering 57 works and 1,163 chapters. The loader in `src/io/swete.ts` reads the index without caching and fetches chapters using their revision as a query parameter. It converts Greek Lowfat XML with the default Nestle dialect and attributes the source to `swete-lxx-lowfat`.
+
+GNTReader e8196e0 deployed. Index and Ezekiel 45 returned HTTP 200 with CORS. Local picker checked with Ezekiel 45:15. All 2,396 tests passed with NODE_OPTIONS=--no-experimental-webstorage on Node 26. Next verify live end-to-end switching and revision changes, including unusual verse labels.
+
 > Fixed Lowfat word loss in coordinated prepositional phrases. See [cause, validation and regression tests](docs/lowfat-import-lost-words.md).
 
 # RESTART — KR rendering clashes: Hebrews 2:8 / 2:10 / 4:12  (COMPLETE — incl. 2:10 follow-up)

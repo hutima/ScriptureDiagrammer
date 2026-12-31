@@ -49,6 +49,7 @@ export type ConstituencyVariant = 'auto' | 'source' | 'reconstructed';
 const SOURCE_LABEL: Record<string, string> = {
   'macula-greek-sblgnt-lowfat': 'SBLGNT Lowfat',
   'macula-greek-nestle1904-lowfat': 'Nestle 1904 Lowfat',
+  'swete-lxx-lowfat': 'Swete LXX (experimental)',
   'macula-hebrew-wlc-lowfat': 'WLC Lowfat',
   opentext: 'OpenText',
 };
