@@ -645,6 +645,9 @@ export class SentenceConverter {
   /** A prepositional phrase: the preposition governs the (head) object. */
   private convertPp(el: Element): string {
     const kids = constituents(el);
+    // A bare prep in a PP coordination is a conjunct, not the governor
+    // of the whole group. The simple prep/object path ignores other siblings.
+    if (isCoordinationRule(el.getAttribute('rule') ?? '')) return this.convertPhrase(el);
     const prepEl = kids.find((c) => c.getAttribute('class') === 'prep');
     const objEl = this.headChild(el);
     if (!prepEl || !objEl) return this.convertPhrase(el);
@@ -1253,9 +1256,14 @@ export function lowfatToDocuments(xml: string, opts: LowfatDocOptions = {}): KrD
 
   sentences.forEach((sentence, i) => {
     const topWg = sentence.querySelector('wg');
+    const wordCount = sentence.querySelectorAll('w').length;
+    if (!topWg && wordCount) throw new Error(`${book} sentence ${i + 1}: ${wordCount} words but no word group`);
     if (!topWg) return;
     const conv = new SentenceConverter(`s${i}_`, opts.dialect ?? greekDialect);
     const rootId = conv.convert(topWg);
+    if (conv.tokens.length !== wordCount) {
+      throw new Error(`${book} sentence ${i + 1}: ${wordCount} words but ${conv.tokens.length} tokens`);
+    }
     if (!conv.tokens.length) return;
     // Rescue any word the tree walk left unattached (e.g. a clause-initial οὖν on
     // the outermost clause) so it isn't dropped from the diagram and the source text.

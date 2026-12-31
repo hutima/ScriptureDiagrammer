@@ -1,4 +1,4 @@
-> Open, to investigate: the Lowfat import silently drops words in one kind of coordination. See `docs/lowfat-import-lost-words.md`.
+> Fixed Lowfat word loss in coordinated prepositional phrases. See [cause, validation and regression tests](docs/lowfat-import-lost-words.md).
 
 # RESTART — KR rendering clashes: Hebrews 2:8 / 2:10 / 4:12  (COMPLETE — incl. 2:10 follow-up)
 
