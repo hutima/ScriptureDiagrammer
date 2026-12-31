@@ -8,7 +8,9 @@ English: `src/io/sweteEnglish.ts` shows whole verses, not linked word by word. B
 
 Search (`src/io/sweteSearch.ts`) matches the compact word tables, one book or all 57, three files at a time; a word's "find" link searches the Septuagint, with a second link to the NT. Discourse mode loads a whole book with numeric references (prologue = chapter 0, Odes iva/ivb = chapter 4 with ivb from verse 101, lettered verses join their number). `SWETE_BOOK_NAMES` in `discourse-source.ts` repeats the published book list.
 
-Still missing compared with the Greek NT and Hebrew: split view and compare (hidden on Septuagint passages). The verse map is made by script and checked by sample: a Greek verse that covers two English ones may show only one.
+Split view (desktop switch in the Septuagint picker) shows the WLC sentences holding the same verses beside the Greek (`src/io/sweteHebrew.ts`): verse map, then `bsbHebrewKeys`; verses without a counterpart are named, never paired by number alone.
+
+Still missing compared with the Greek NT and Hebrew: the reverse, a Hebrew passage with its Septuagint beside it. It needs the verse map inverted (with the Hebrew-to-English numbering), the Swete book list to find the work (two Daniels, 2 Esdras for Ezra and Nehemiah) and a load by chapter label. The verse map is made by script and checked by sample: a Greek verse that covers two English ones may show only one.
 
 > Fixed Lowfat word loss in coordinated prepositional phrases. See [cause, validation and regression tests](docs/lowfat-import-lost-words.md).
 

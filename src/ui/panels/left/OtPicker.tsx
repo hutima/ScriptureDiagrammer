@@ -6,6 +6,7 @@ import { OT_BOOKS, cacheOtChapter, loadOtChapter, combinePassage, type OtBook } 
 import type { KrDocument } from '@/domain/schema';
 import { applyStoredPatch } from '@/persistence';
 import { getIssuesForPassage } from '@/domain/contested';
+import { useViewport } from '@/ui/responsive';
 
 /** The OT book whose name a passage/sentence title begins with, if any. */
 function otBookForTitle(title: string, books: OtBook[]): OtBook | undefined {
@@ -49,6 +50,9 @@ export function OtPicker() {
     return () => { active = false; };
   }, [source, sweteBooks, attempt]);
   const books = source === 'hebrew' ? OT_BOOKS : sweteBooks;
+  const vp = useViewport();
+  const compareOn = useEditorStore((s) => s.sourceCompare.on);
+  const toggleSourceCompare = useEditorStore((s) => s.toggleSourceCompare);
   return (
     <div className="gnt-picker">
       <label className="field">
@@ -62,6 +66,14 @@ export function OtPicker() {
         <p style={{ fontSize: 12 }}>Experimental machine-generated analysis may contain errors.{' '}
           <a href="https://github.com/hutima/GNTReader/blob/main/docs/data-sources-and-licenses.md" target="_blank" rel="noreferrer">Swete credits</a>
         </p>
+      )}
+      {source === 'swete' && vp.isDesktop && (
+        <div className="field-group">
+          <label className="checkbox-row">
+            <input type="checkbox" checked={compareOn} onChange={(e) => toggleSourceCompare(e.target.checked)} />
+            <span>Split view — compare with Hebrew</span>
+          </label>
+        </div>
       )}
       {books?.length ? <PassagePicker key={source} source={source} books={books} /> :
         <p>

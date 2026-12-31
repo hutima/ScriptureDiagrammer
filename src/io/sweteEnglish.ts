@@ -75,13 +75,13 @@ interface EnglishFile {
   }[];
 }
 
-const mapUrl = () => sweteDataUrl('lxx-verse-map.json');
+export const mapUrl = () => sweteDataUrl('lxx-verse-map.json');
 const fileUrl = (file: string) => sweteDataUrl(`english-lxx/${file}.json`);
 
 const held = new Map<string, Promise<unknown>>();
 
 /** Fetched once; a failure is forgotten so it can be retried. */
-function loadOnce<T extends { version: 1 }>(url: string): Promise<T> {
+export function loadOnce<T extends { version: 1 }>(url: string): Promise<T> {
   let hit = held.get(url) as Promise<T> | undefined;
   if (!hit) {
     hit = fetchJson(url, 'the English text', { cache: 'no-cache' }).then((value) => {
@@ -96,7 +96,7 @@ function loadOnce<T extends { version: 1 }>(url: string): Promise<T> {
   return hit;
 }
 
-function otBook(code: string): OtBook | undefined {
+export function otBook(code: string): OtBook | undefined {
   return OT_BOOKS[CODES.indexOf(code)];
 }
 
