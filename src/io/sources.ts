@@ -139,6 +139,8 @@ export async function loadSourcePassage(
   source: SyntaxSourceId,
   ref: KrDocument,
 ): Promise<KrDocument | null> {
+  // A Septuagint passage has no counterpart here: never pair it by book name.
+  if (sourceOfDoc(ref) === 'swete-lxx-lowfat') return null;
   const r = bookAndRange(ref.title);
   if (!r) return null;
   const pick = (docs: KrDocument[]) => {

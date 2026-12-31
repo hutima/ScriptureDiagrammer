@@ -1,7 +1,7 @@
 import type { KrDocument } from '@/domain/schema';
 import { lowfatToDocuments } from './lowfat';
 import type { OtBook } from './ot';
-import { expandSweteChapter, isSweteTrees, sweteTitle, type SweteTrees } from './sweteExpand';
+import { expandSweteChapter, isSweteTrees, sweteChapterOfRef, sweteTitle, type SweteTrees } from './sweteExpand';
 
 export interface SweteBook extends OtBook {
   revision: string;
@@ -72,16 +72,20 @@ export async function loadSweteBooks(): Promise<SweteBook[]> {
 const held = new Map<string, Promise<SweteTrees>>();
 const HELD_BOOKS = 3;
 
-function loadTrees(book: SweteBook): Promise<SweteTrees> {
+/** One book file, not kept in memory. */
+export async function fetchSweteTrees(book: SweteBook, signal?: AbortSignal): Promise<SweteTrees> {
+  const value = await fetchJson(bookUrl(book), book.name, signal && { signal });
+  if (!isSweteTrees(value) || value.work !== book.code) {
+    throw new Error(`Could not load ${book.name}: the file is damaged. Try again.`);
+  }
+  return value;
+}
+
+export function loadSweteTrees(book: SweteBook): Promise<SweteTrees> {
   const url = bookUrl(book);
   let trees = held.get(url);
   if (!trees) {
-    trees = fetchJson(url, book.name).then((value) => {
-      if (!isSweteTrees(value) || value.work !== book.code) {
-        throw new Error(`Could not load ${book.name}: the file is damaged. Try again.`);
-      }
-      return value;
-    });
+    trees = fetchSweteTrees(book);
     held.set(url, trees);
     // A failed load is forgotten, so choosing the chapter again retries it.
     trees.catch(() => held.delete(url));
@@ -102,21 +106,51 @@ export async function cacheSweteBook(book: OtBook): Promise<boolean> {
   }
 }
 
+function sweteDocs(book: SweteBook, trees: SweteTrees, label: string | null, idPrefix: string) {
+  const { xml, sentences } = expandSweteChapter(trees, label);
+  const docs = lowfatToDocuments(xml, {
+    book: book.name,
+    docIdPrefix: idPrefix,
+    sourceId: 'swete-lxx-lowfat',
+  });
+  if (!docs.length || docs.length !== sentences.length) throw new Error(`No documents in ${book.name}.`);
+  return docs.map((doc, i) => ({ doc: { ...doc, text: sentences[i]!.text }, refs: sentences[i]!.refs }));
+}
+
 export async function loadSweteChapter(book: OtBook, ch: number): Promise<KrDocument[]> {
   if (!isSweteBook(book) || !Number.isInteger(ch) || ch < 1 || ch > book.chapters) {
     throw new Error('Invalid Swete chapter.');
   }
   const label = book.chapterLabels?.[ch - 1] ?? String(ch);
-  const { xml, sentences } = expandSweteChapter(await loadTrees(book), label);
-  const docs = lowfatToDocuments(xml, {
-    book: book.name,
-    docIdPrefix: `swete_${book.code}_${ch}`,
-    sourceId: 'swete-lxx-lowfat',
-  });
-  if (!docs.length || docs.length !== sentences.length) throw new Error(`No documents in ${book.name} ${ch}.`);
-  return docs.map((doc, i) => ({
+  return sweteDocs(book, await loadSweteTrees(book), label, `swete_${book.code}_${ch}`)
+    .map(({ doc, refs }) => ({ ...doc, title: sweteTitle(book.name, refs) }));
+}
+
+/**
+ * Discourse ranges are numeric "chapter:verse": the prologue is chapter 0, Odes
+ * iva/ivb are chapter 4 (ivb from verse 101), a book without chapters is
+ * chapter 1, and a lettered verse ("12a") joins its number.
+ */
+export function sweteNumericRef(ref: string): string {
+  const label = sweteChapterOfRef(ref);
+  const chapter = label === '' ? 1 : label === 'prologue' ? 0 : label.startsWith('iv') ? 4 : Number.parseInt(label, 10);
+  const verse = Number.parseInt(ref.slice(ref.indexOf(':') + 1), 10);
+  return `${chapter}:${label === 'ivb' ? verse + 100 : verse}`;
+}
+
+/** A whole book for Discourse mode, its titles and word refs made numeric. */
+export async function loadSweteWholeBook(num: number): Promise<KrDocument[]> {
+  const book = (await loadSweteBooks()).find((b) => b.num === num);
+  if (!book) throw new Error(`No Septuagint book ${num}.`);
+  const docs = sweteDocs(book, await loadSweteTrees(book), null, `swete_${book.code}_all`);
+  return docs.map(({ doc, refs }) => ({
     ...doc,
-    title: sweteTitle(book.name, sentences[i]!.refs),
-    text: sentences[i]!.text,
+    title: sweteTitle(book.name, refs.map(sweteNumericRef)),
+    tokens: doc.tokens.map((t) => {
+      const [, ref, at] = /^\d+\.(.+)!(\d+)$/.exec(t.morphology?.extra?.ref ?? '') ?? [];
+      if (!ref) return t;
+      const numeric = `${book.code}.${sweteNumericRef(ref).replace(':', '.')}!${at}`;
+      return { ...t, morphology: { ...t.morphology, extra: { ...t.morphology!.extra, ref: numeric } } };
+    }),
   }));
 }

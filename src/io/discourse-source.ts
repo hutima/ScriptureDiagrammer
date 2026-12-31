@@ -13,6 +13,7 @@ import { GNT_BOOKS, loadGntBook } from './gnt';
 import { SBLGNT_BOOKS, loadSblgntBook } from './gnt-sblgnt';
 import { OPENTEXT_BOOKS, loadOpenTextBook } from './opentext-source';
 import { OT_BOOKS, loadOtBook } from './ot';
+import { loadSweteWholeBook } from './swete';
 import {
   ENGLISH_BIBLE_SOURCES,
   englishBibleBooksFor,
@@ -46,16 +47,34 @@ export const DISCOURSE_SOURCES: { id: DiscourseSourceId; label: string }[] = [
   { id: 'macula-greek-nestle1904-lowfat', label: 'Nestle 1904 Lowfat (NT)' },
   { id: 'opentext', label: 'OpenText syntax (NT)' },
   { id: 'macula-hebrew-wlc-lowfat', label: 'WLC Lowfat (OT)' },
+  { id: 'swete-lxx-lowfat', label: 'Swete LXX (Greek OT, experimental)' },
   ...ENGLISH_BIBLE_SOURCES.filter((s) => s.id !== 'english-bsb' && s.id !== 'english-bsb-ot').map((s) => ({
     id: s.id,
     label: s.label,
   })),
 ];
 
+/** The published works as `num` + name, listed here so the choice needs no request. */
+export const SWETE_BOOK_NAMES: { num: number; name: string }[] = (
+  '1 Genesis,2 Exodus,3 Leviticus,4 Numbers,5 Deuteronomy,6 Joshua,8 Judges (Alexandrinus),10 Ruth,'
+  + '11 1 Kingdoms,12 2 Kingdoms,13 3 Kingdoms,14 4 Kingdoms,15 1 Chronicles,16 2 Chronicles,17 1 Esdras,'
+  + '18 2 Esdras,19 Esther,20 Judith,21 Tobit,22 Tobit (Sinaiticus),23 1 Maccabees,24 2 Maccabees,'
+  + '25 3 Maccabees,26 4 Maccabees,27 Psalms,28 Odes,29 Proverbs,30 Ecclesiastes,31 Song of Songs,32 Job,'
+  + '33 Wisdom of Solomon,34 Sirach,35 Psalms of Solomon,36 Hosea,37 Amos,38 Micah,39 Joel,40 Obadiah,'
+  + '41 Jonah,42 Nahum,43 Habakkuk,44 Zephaniah,45 Haggai,46 Zechariah,47 Malachi,48 Isaiah,49 Jeremiah,'
+  + '50 Baruch,51 Lamentations,52 Letter of Jeremiah,53 Ezekiel,54 Susanna (Old Greek),'
+  + '55 Susanna (Theodotion),56 Daniel (Old Greek),57 Daniel (Theodotion),'
+  + '58 Bel and the Dragon (Old Greek),59 Bel and the Dragon (Theodotion)'
+).split(',').map((entry) => {
+  const at = entry.indexOf(' ');
+  return { num: Number(entry.slice(0, at)), name: entry.slice(at + 1) };
+});
+
 /** Books offered for a discourse source. */
 export function discourseBooksFor(sourceId: DiscourseSourceId): { num: number; name: string }[] {
   if (isEnglishBibleSource(sourceId)) return englishBibleBooksFor(sourceId);
   if (sourceId === 'macula-hebrew-wlc-lowfat') return OT_BOOKS.map((b) => ({ num: b.num, name: b.name }));
+  if (sourceId === 'swete-lxx-lowfat') return SWETE_BOOK_NAMES;
   return sourceId === 'opentext'
     ? OPENTEXT_BOOKS.map((b) => ({ num: b.num, name: b.name }))
     : GNT_BOOKS.map((b) => ({ num: b.num, name: b.name }));
@@ -64,6 +83,7 @@ export function discourseBooksFor(sourceId: DiscourseSourceId): { num: number; n
 /** The text edition underlying each loadable syntax source (stamped on docs). */
 export function editionOf(sourceId: SyntaxSourceId): string {
   if (sourceId === 'macula-hebrew-wlc-lowfat') return 'wlc';
+  if (sourceId === 'swete-lxx-lowfat') return 'swete';
   if (sourceId === 'macula-greek-sblgnt-lowfat') return 'sblgnt';
   return 'nestle1904';
 }
@@ -73,6 +93,7 @@ export async function loadDiscourseBookDocs(
   sourceId: SyntaxSourceId,
   bookNum: number,
 ): Promise<KrDocument[]> {
+  if (sourceId === 'swete-lxx-lowfat') return loadSweteWholeBook(bookNum);
   if (sourceId === 'opentext') {
     const b = OPENTEXT_BOOKS.find((x) => x.num === bookNum);
     if (!b) throw new Error('This book has no OpenText analysis.');

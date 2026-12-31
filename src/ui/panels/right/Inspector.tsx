@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useEditorStore } from '@/state';
+import { sourceOfDoc } from '@/io/sources';
 import { getNode, getRelation, nodeText } from '@/domain/model';
 import { CLAUSE_TYPE_OPTIONS, MORPH_FIELDS, POS_OPTIONS, ROLE_OPTIONS } from '@/ui/options';
 import type { Morphology, SyntacticRole, Token } from '@/domain/schema';
@@ -39,7 +40,11 @@ function SelectionEditor() {
   // searchable, so an English custom doc gets no link.
   const searchLemma =
     doc.language === 'grc' || doc.language === 'hbo'
-      ? (lemma: string) => setSearchPrefill({ text: lemma, language: doc.language })
+      ? (lemma: string) => setSearchPrefill({
+          text: lemma,
+          language: doc.language,
+          corpus: sourceOfDoc(doc) === 'swete-lxx-lowfat' ? 'lxx' : undefined,
+        })
       : undefined;
 
   if (sel.tokenId) {

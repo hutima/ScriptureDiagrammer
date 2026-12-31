@@ -111,7 +111,9 @@ export function DiagramCanvas() {
   // Two-source comparison (desktop only); takes precedence only when no contested
   // preview comparison is active.
   const sourceCompareOn = useEditorStore((s) => s.sourceCompare.on);
-  const compareSources = sourceCompareOn && !viewport.isMobile && !sideBySide && !singlePreview;
+  // No second source parses the Septuagint, so the comparison stays hidden there.
+  const compareSources = sourceCompareOn && sourceOfDoc(doc) !== 'swete-lxx-lowfat'
+    && !viewport.isMobile && !sideBySide && !singlePreview;
   // Edit-mode before/after: original parse vs the current edits (needs a base).
   const compareToBase = useEditorStore((s) => s.compareToBase);
   const hasBase = useEditorStore((s) => s.baseDoc !== null);
@@ -773,21 +775,24 @@ export function DiagramCanvas() {
   const strongsRow = (summary: NonNullable<ReturnType<typeof describeFunction>>) => {
     if (!searchLang || !summary.lemma) return null;
     const { strong, lemma } = summary;
-    // There is no Septuagint search: a Greek lemma is looked up in the NT.
     const lxx = sourceOfDoc(doc) === 'swete-lxx-lowfat';
+    const link = (label: string, where: string, corpus?: 'lxx') => (
+      <button
+        type="button"
+        className="kr-reveal-link"
+        onClick={() => setSearchPrefill({ text: lemma, language: searchLang, corpus })}
+        title={`Search ${where} for “${lemma}” (fills the Search tab; then hit search)`}
+      >
+        {label}
+      </button>
+    );
+    const main = strong ? `${searchLang === 'grc' ? 'G' : 'H'}${strong}` : `Find “${lemma}”${lxx ? '' : ' everywhere'}`;
     return (
       <div className="kr-reveal-strongs">
         {strong && <>Strong’s </>}
-        <button
-          type="button"
-          className="kr-reveal-link"
-          onClick={() => setSearchPrefill({ text: lemma, language: searchLang })}
-          title={`Search ${lxx ? 'the New Testament' : 'every book'} for “${lemma}” (fills the Search tab; then hit search)`}
-        >
-          {strong
-            ? `${searchLang === 'grc' ? 'G' : 'H'}${strong}${lxx ? ' · find in the New Testament' : ''}`
-            : `Find “${lemma}” ${lxx ? 'in the New Testament' : 'everywhere'}`}
-        </button>
+        {lxx ? (
+          <>{link(`${main} · find in the Septuagint`, 'the Septuagint', 'lxx')} · {link('New Testament', 'the New Testament')}</>
+        ) : link(main, 'every book')}
       </div>
     );
   };

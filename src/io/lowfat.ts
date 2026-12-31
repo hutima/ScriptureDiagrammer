@@ -85,11 +85,13 @@ function constituents(el: Element): Element[] {
 }
 
 function posOf(w: Element): PartOfSpeech {
-  const cls = w.getAttribute('class') ?? '';
-  const mood = w.getAttribute('mood');
+  return lowfatPos(w.getAttribute('class') ?? '', w.getAttribute('type'), w.getAttribute('mood'));
+}
+
+export function lowfatPos(cls: string, type: string | null | undefined, mood: string | null | undefined): PartOfSpeech {
   if (cls === 'verb' && mood === 'participle') return 'participle';
   if (cls === 'verb' && mood === 'infinitive') return 'infinitive';
-  if (cls === 'noun' && w.getAttribute('type') === 'proper') return 'propernoun';
+  if (cls === 'noun' && type === 'proper') return 'propernoun';
   return POS[cls] ?? 'unknown';
 }
 
