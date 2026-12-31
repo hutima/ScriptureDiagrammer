@@ -1,3 +1,4 @@
+import { loadSweteBooks, loadSweteChapter, sweteLocation } from '@/io/swete';
 import { create } from 'zustand';
 import type {
   KrDocument,
@@ -605,6 +606,7 @@ function initialDoc(): KrDocument {
 }
 
 function corpusFor(doc: KrDocument): Corpus {
+  if (sweteLocation(doc.id)) return 'ot';
   if (doc.language === 'grc') return 'gnt';
   if (doc.language === 'hbo') return 'ot';
   return 'custom';
@@ -646,6 +648,15 @@ async function restoreNavContext(
         if (book) passages = await loadGntBook(book);
       }
     } else if (corpus === 'ot') {
+      const location = sweteLocation(doc.id);
+      if (location) {
+        const work = (await loadSweteBooks()).find((b) => b.num === location.book);
+        if (!work || work.revision !== location.revision) return;
+        const siblings = await loadSweteChapter(work, location.chapter);
+        const first = siblings.findIndex((s) => doc.id === s.id || doc.id.startsWith(`passage_${s.id}_`));
+        if (first >= 0 && useEditorStore.getState().doc.id === doc.id) setGntContext(siblings, first);
+        return;
+      }
       const book = OT_BOOKS.find((b) => doc.title.startsWith(b.name));
       const ch = doc.title.match(/(\d+):\d+/);
       if (book && ch) passages = await loadOtChapter(book, Number(ch[1]));

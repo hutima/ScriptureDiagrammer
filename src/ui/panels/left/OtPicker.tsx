@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { useEditorStore } from '@/state';
+import { loadSweteBooks, loadSweteChapter, sweteLocation, type SweteBook } from '@/io/swete';
 import { OT_BOOKS, cacheOtChapter, loadOtChapter, combinePassage, type OtBook } from '@/io';
 import type { KrDocument } from '@/domain/schema';
 import { applyStoredPatch } from '@/persistence';
 import { getIssuesForPassage } from '@/domain/contested';
 
 /** The OT book whose name a passage/sentence title begins with, if any. */
-function otBookForTitle(title: string): OtBook | undefined {
-  return OT_BOOKS.find((b) => title.startsWith(b.name));
+function otBookForTitle(title: string, books: OtBook[]): OtBook | undefined {
+  return books.find((b) => title.startsWith(b.name));
 }
 /** "Genesis 1:1" → 1 (the chapter), if present. */
 function chapterForTitle(title: string): number | undefined {
@@ -26,6 +27,47 @@ function chapterForTitle(title: string): number | undefined {
  * service worker caches them (Save offline keeps one for later).
  */
 export function OtPicker() {
+  const doc = useEditorStore((s) => s.doc);
+  const [source, setSource] = useState<'hebrew' | 'swete'>(() => sweteLocation(doc.id) ? 'swete' : 'hebrew');
+  const [sweteBooks, setSweteBooks] = useState<OtBook[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (sweteLocation(doc.id)) setSource('swete');
+    else if (doc.language === 'hbo') setSource('hebrew');
+  }, [doc.id, doc.language]);
+  useEffect(() => {
+    if (source !== 'swete' || sweteBooks) return;
+    let active = true;
+    setError(null);
+    loadSweteBooks().then((books) => {
+      if (active) setSweteBooks(books);
+    }).catch((e: Error) => {
+      if (active) setError(e.message);
+    });
+    return () => { active = false; };
+  }, [source, sweteBooks]);
+  const books = source === 'hebrew' ? OT_BOOKS : sweteBooks;
+  return (
+    <div className="gnt-picker">
+      <label className="field">
+        <span>Source</span>
+        <select value={source} onChange={(e) => setSource(e.target.value as 'hebrew' | 'swete')}>
+          <option value="hebrew">Hebrew</option>
+          <option value="swete">Swete LXX (experimental)</option>
+        </select>
+      </label>
+      {source === 'swete' && (
+        <p style={{ fontSize: 12 }}>Experimental machine-generated analysis may contain errors.{' '}
+          <a href="https://github.com/hutima/GNTReader/blob/main/docs/data-sources-and-licenses.md" target="_blank" rel="noreferrer">Swete credits</a>
+        </p>
+      )}
+      {books?.length ? <PassagePicker key={source} source={source} books={books} /> :
+        <p>{error ?? 'Loading books…'}</p>}
+    </div>
+  );
+}
+
+function PassagePicker({ source, books }: { source: 'hebrew' | 'swete'; books: OtBook[] }) {
   const loadDocument = useEditorStore((s) => s.loadDocument);
   const setMode = useEditorStore((s) => s.setMode);
   const setGntContext = useEditorStore((s) => s.setGntContext);
@@ -34,9 +76,11 @@ export function OtPicker() {
   const doc = useEditorStore((s) => s.doc);
   // Seed from the CURRENT Hebrew passage so the Book/Chapter reflect what's open
   // instead of always resetting to Genesis 1.
-  const openBook = doc.language === 'hbo' ? otBookForTitle(doc.title) : undefined;
-  const openChap = doc.language === 'hbo' ? chapterForTitle(doc.title) : undefined;
-  const [bookNum, setBookNum] = useState(openBook?.num ?? 1); // Genesis
+  const isOpenSource = source === 'swete' ? sweteLocation(doc.id) : doc.language === 'hbo';
+  const location = source === 'swete' ? sweteLocation(doc.id) : undefined;
+  const openBook = location ? books.find((b) => b.num === location.book) : isOpenSource ? otBookForTitle(doc.title, books) : undefined;
+  const openChap = location?.chapter ?? (isOpenSource ? chapterForTitle(doc.title) : undefined);
+  const [bookNum, setBookNum] = useState(openBook?.num ?? books[0]!.num); // Genesis
   const [chapter, setChapter] = useState(openChap ?? 1);
   const [passages, setPassages] = useState<KrDocument[] | null>(null);
   const [checked, setChecked] = useState<Set<string>>(new Set());
@@ -51,9 +95,10 @@ export function OtPicker() {
   useEffect(() => {
     if (doc.id === lastSyncedDocId.current) return;
     lastSyncedDocId.current = doc.id;
-    if (doc.language !== 'hbo') return; // a non-OT doc doesn't drive the OT picker
-    const b = otBookForTitle(doc.title);
-    const c = chapterForTitle(doc.title);
+    if (source === 'swete' ? !sweteLocation(doc.id) : doc.language !== 'hbo') return; // a non-OT doc doesn't drive the OT picker
+    const location = source === 'swete' ? sweteLocation(doc.id) : undefined;
+    const b = location ? books.find((item) => item.num === location.book) : otBookForTitle(doc.title, books);
+    const c = location?.chapter ?? chapterForTitle(doc.title);
     if (b && (b.num !== bookNum || (c != null && c !== chapter))) {
       setBookNum(b.num);
       if (c != null) setChapter(c);
@@ -61,9 +106,9 @@ export function OtPicker() {
       setChecked(new Set());
       setCacheState('idle');
     }
-  }, [doc.id, doc.language, doc.title, bookNum, chapter]);
+  }, [doc.id, doc.language, doc.title, bookNum, chapter, source, books]);
 
-  const book = OT_BOOKS.find((b) => b.num === bookNum)!;
+  const book = books.find((b) => b.num === bookNum) ?? books[0]!;
 
   // Requests can finish out of order (switching book/chapter mid-fetch); only
   // the LATEST request may publish its list or clear the spinner, or a slow
@@ -77,7 +122,7 @@ export function OtPicker() {
     setChecked(new Set());
     setCacheState('idle');
     try {
-      const docs = await loadOtChapter(b, ch);
+      const docs = await (source === 'swete' ? loadSweteChapter(b, ch) : loadOtChapter(b, ch));
       if (seq !== loadSeq.current) return;
       setPassages(docs);
     } catch (e) {
@@ -168,7 +213,7 @@ export function OtPicker() {
               setCacheState('idle');
             }}
           >
-            {OT_BOOKS.map((b) => (
+            {books.map((b) => (
               <option key={b.num} value={b.num} title={b.name}>
                 {b.name}
               </option>
@@ -186,7 +231,7 @@ export function OtPicker() {
           >
             {Array.from({ length: book.chapters }, (_, i) => i + 1).map((c) => (
               <option key={c} value={c}>
-                {c}
+                {source === 'swete' ? ((book as SweteBook).chapterLabels?.[c - 1] || c) : c}
               </option>
             ))}
           </select>
@@ -194,14 +239,14 @@ export function OtPicker() {
       </div>
       <div className="row">
         {loading && <span style={{ fontSize: 12, color: 'var(--ink-soft, #667)' }}>Loading…</span>}
-        <button
+        {source === 'hebrew' && <button
           className="mini"
           disabled={cacheState === 'saving' || cacheState === 'saved'}
           title="Download this chapter for offline use"
           onClick={() => void saveOffline(book, chapter)}
         >
           {cacheState === 'saving' ? 'Saving…' : cacheState === 'saved' ? 'Saved ✓' : 'Save offline'}
-        </button>
+        </button>}
       </div>
       {cacheState === 'error' && (
         <p style={{ color: 'var(--danger)', fontSize: 12 }}>Couldn’t save offline.</p>
@@ -214,7 +259,7 @@ export function OtPicker() {
             <label className="gnt-all">
               <input type="checkbox" checked={allChecked} onChange={toggleAll} />
               <span>
-                {book.name} {chapter}: {passages.length} sentences
+                {book.name} {(book as SweteBook).chapterLabels?.[chapter - 1] || chapter}: {passages.length} sentences
               </span>
             </label>
             <button className="mini accept" disabled={!checked.size} onClick={openChecked}>
@@ -236,7 +281,7 @@ export function OtPicker() {
                       />
                     )}
                   </span>
-                  <span className="hebrew gnt-text">{p.text}</span>
+                  <span dir={source === 'hebrew' ? 'rtl' : 'ltr'} className={source === 'hebrew' ? "hebrew gnt-text" : "gnt-text"}>{p.text}</span>
                 </label>
               </li>
             ))}

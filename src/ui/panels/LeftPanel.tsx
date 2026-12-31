@@ -1,3 +1,4 @@
+import { sweteLocation } from '@/io/swete';
 import { useEffect, useRef, useState } from 'react';
 import { useEditorStore, useDiscourseStore, useGuidedStore } from '@/state';
 import { GuidedPassagePicker } from '@/ui/guided/GuidedPassagePicker';
@@ -10,7 +11,7 @@ import { DiscoursePlaintextPicker } from '@/ui/discourse/DiscoursePlaintextPicke
 
 /**
  * Left panel: the passage pickers for the two gold-standard corpora — the Greek
- * New Testament and the Hebrew Bible (Old Testament) — on switchable tabs. The
+ * New Testament and the Old Testament — Hebrew or Greek Septuagint — on switchable tabs. The
  * raw Text / Tokens / Parse / JSON editors stay hidden until the tap-to-relate
  * edit mode lands (they edit the model in ways the new flow will replace).
  */
@@ -39,7 +40,7 @@ export function LeftPanel({ hidden = false }: { hidden?: boolean }) {
   // curated guided library while active — the reader browses approved guided
   // examples only; the normal pickers return untouched on leave.
   const guidedActive = useGuidedStore((s) => s.active);
-  const [source, setSource] = useState<'gnt' | 'ot' | 'new' | 'search'>(docLang === 'hbo' ? 'ot' : 'gnt');
+  const [source, setSource] = useState<'gnt' | 'ot' | 'new' | 'search'>(docLang === 'hbo' || sweteLocation(docId) ? 'ot' : 'gnt');
   // The syntax "New" tab depends on Edit mode / saved parses; the DISCOURSE
   // "New text" tab is always available in Discourse mode, so don't bounce it.
   useEffect(() => {
@@ -76,7 +77,7 @@ export function LeftPanel({ hidden = false }: { hidden?: boolean }) {
     // and we don't want that to bounce the user off their results list.
     setSource((cur) => {
       if (cur === 'search') return cur;
-      if (docLang === 'hbo') return 'ot';
+      if (docLang === 'hbo' || sweteLocation(docId)) return 'ot';
       if (docLang === 'grc') return 'gnt';
       return cur; // 'en' (custom) leaves the current tab as-is.
     });
@@ -120,7 +121,7 @@ export function LeftPanel({ hidden = false }: { hidden?: boolean }) {
             {/* Bible order: Old Testament first, then the Greek New Testament. */}
             <button
               className={source === 'ot' ? 'active' : ''}
-              title="Hebrew Bible (Old Testament)"
+              title="Old Testament — Hebrew or Greek Septuagint"
               onClick={() => setSource('ot')}
             >
               OT

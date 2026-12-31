@@ -20,6 +20,7 @@ export type SyntaxSourceId =
   | 'macula-greek-sblgnt-lowfat' // incoming primary Greek edition (loader lands in plan phase 7)
   | 'macula-greek-nestle1904-lowfat' // legacy/alternate Greek edition
   | 'opentext' // secondary/alternate Greek syntax analysis
+  | 'swete-lxx-lowfat'
   | 'macula-hebrew-wlc-lowfat'; // Hebrew Bible (unchanged by the Greek rebase)
 
 export interface SyntaxSourceInfo {
@@ -29,7 +30,7 @@ export interface SyntaxSourceInfo {
   corpus: 'gnt' | 'ot';
   /** The text edition underlying the analysis. OpenText's own annotation is
    *  lemma-only; its displayed surface is aligned from Nestle 1904. */
-  edition: 'sblgnt' | 'nestle1904' | 'wlc';
+  edition: 'sblgnt' | 'nestle1904' | 'wlc' | 'swete';
   /** Whether the app can load this source today (SBLGNT joins in phase 7). */
   available: boolean;
 }
@@ -50,6 +51,13 @@ export const ALL_SYNTAX_SOURCES: SyntaxSourceInfo[] = [
     available: true,
   },
   { id: 'opentext', label: 'OpenText syntax', corpus: 'gnt', edition: 'nestle1904', available: true },
+  {
+    id: 'swete-lxx-lowfat',
+    label: 'Swete LXX (experimental)',
+    corpus: 'ot',
+    edition: 'swete',
+    available: true,
+  },
   {
     id: 'macula-hebrew-wlc-lowfat',
     label: 'WLC Lowfat',
@@ -77,6 +85,7 @@ export function sourceLabel(id: SyntaxSourceId): string {
  *  (`combinePassage` prefixes the first sentence's id with `passage_`). */
 export function sourceOfDoc(doc: KrDocument): SyntaxSourceId {
   const id = doc.id.replace(/^passage_/, '');
+  if (id.startsWith('swete_')) return 'swete-lxx-lowfat';
   if (id.startsWith('opentext_')) return 'opentext';
   if (id.startsWith('sblgnt_')) return 'macula-greek-sblgnt-lowfat';
   return 'macula-greek-nestle1904-lowfat';
@@ -90,7 +99,7 @@ export function sourceIdForCorpus(
   corpus: 'gnt' | 'ot' | 'custom',
 ): SyntaxSourceId | undefined {
   if (corpus === 'gnt') return sourceOfDoc(doc);
-  if (corpus === 'ot') return 'macula-hebrew-wlc-lowfat';
+  if (corpus === 'ot') return sourceOfDoc(doc) === 'swete-lxx-lowfat' ? 'swete-lxx-lowfat' : 'macula-hebrew-wlc-lowfat';
   return undefined;
 }
 

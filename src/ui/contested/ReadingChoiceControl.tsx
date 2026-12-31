@@ -12,7 +12,7 @@ import type { KrDocument } from '@/domain/schema';
  * just reads "Base parse".
  */
 function baseReadingLabel(corpus: Corpus, doc: KrDocument): string {
-  if (corpus === 'gnt') return `Base parse (${sourceLabel(sourceOfDoc(doc))})`;
+  if (corpus === 'gnt' || sourceOfDoc(doc) === 'swete-lxx-lowfat') return `Base parse (${sourceLabel(sourceOfDoc(doc))})`;
   if (corpus === 'ot') return 'Base parse (WLC)';
   return 'Base parse';
 }
