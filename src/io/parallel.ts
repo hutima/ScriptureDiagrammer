@@ -113,15 +113,24 @@ export function bookForOtDoc(doc: KrDocument): OtBook | undefined {
     .find((b) => title === b.name || title.startsWith(`${b.name} `));
 }
 
+const otKey = (book: OtBook) =>
+  `bsb/ot/${String(book.num).padStart(2, '0')}-${otSlug(book.name)}.json`;
+
+export const otParallelUrl = (book: OtBook) => base() + otKey(book);
+
 /** Fetch and cache a Hebrew parallel book (one JSON per OT book). */
 export async function loadParallelOtBook(book: OtBook): Promise<OtParallelBook | null> {
-  const key = `bsb/ot/${String(book.num).padStart(2, '0')}-${otSlug(book.name)}.json`;
+  const key = otKey(book);
   if (!otCache.has(key)) {
     otCache.set(
       key,
       fetch(base() + key)
         .then((r) => (r.ok ? (r.json() as Promise<OtParallelBook>) : null))
-        .catch(() => null),
+        .catch(() => null)
+        .then((b) => {
+          if (!b) otCache.delete(key); // retry after a failed load
+          return b;
+        }),
     );
   }
   return otCache.get(key)!;

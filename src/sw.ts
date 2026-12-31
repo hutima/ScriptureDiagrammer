@@ -26,15 +26,17 @@ cleanupOutdatedCaches();
 // is kept as 'gnt-books-v1' for continuity, though it now holds every corpus.
 // The Septuagint books (GNTReader `lxx-trees/`): the list is network-first so a
 // new data revision is seen; a book is cache-first under its `?v=` revision, and
-// a new revision replaces the old copy.
+// a new revision replaces the old copy. Their English (the verse map,
+// `english-lxx/`, and the BSB under `parallel/`) has no revision: network-first.
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
-  if (event.request.method !== 'GET' || !/\/lxx-trees\/(index|\d{3})\.json$/.test(url.pathname)) return;
-  const isIndex = url.pathname.endsWith('/index.json');
+  const isBook = /\/lxx-trees\/\d{3}\.json$/.test(url.pathname);
+  const isFresh = /\/(lxx-trees\/index|lxx-verse-map|english-lxx\/\d{3}|parallel\/bsb\/.+)\.json$/.test(url.pathname);
+  if (event.request.method !== 'GET' || !(isBook || isFresh)) return;
   event.respondWith(
     caches.open('gnt-books-v1').then(async (cache) => {
       const hit = await cache.match(event.request);
-      if (hit && !isIndex) return hit;
+      if (hit && isBook) return hit;
       try {
         const res = await fetch(event.request);
         if (res.ok) {
@@ -43,7 +45,7 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       } catch (error) {
-        // An older copy of the book is better than none.
+        // An older copy is better than none.
         const old = hit ?? (await cache.match(event.request, { ignoreSearch: true }));
         if (old) return old;
         throw error;

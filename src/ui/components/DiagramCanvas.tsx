@@ -1,4 +1,6 @@
 import { sweteRefOfTitle } from '@/io/sweteExpand';
+import { englishEdition, sweteVerses } from '@/io/sweteEnglish';
+import { SweteEnglish } from './SweteEnglish';
 import { sourceOfDoc } from '@/io/sources';
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -260,6 +262,7 @@ export function DiagramCanvas() {
     setParallelBook(null);
     setOtParallelBook(null);
     let live = true;
+    if (sourceOfDoc(doc) === 'swete-lxx-lowfat') return; // whole verses: <SweteEnglish>
     if (doc.language === 'grc') {
       const book = bookForDoc(doc);
       if (book) loadParallelBook(book).then((b) => live && setParallelBook(b));
@@ -281,7 +284,9 @@ export function DiagramCanvas() {
           : null,
     [doc, parallelBook, otParallelBook],
   );
-  const hasEnglish = (parallel?.verses.length ?? 0) > 0;
+  const lxxVerses = useMemo(() => sweteVerses(doc), [doc]);
+  const lxxEdition = lxxVerses[0] && englishEdition(lxxVerses[0]);
+  const hasEnglish = !!lxxEdition || (parallel?.verses.length ?? 0) > 0;
   // Fall back to Greek if English isn't available for the current passage.
   const showEnglish = version === 'en' && hasEnglish;
 
@@ -768,6 +773,8 @@ export function DiagramCanvas() {
   const strongsRow = (summary: NonNullable<ReturnType<typeof describeFunction>>) => {
     if (!searchLang || !summary.lemma) return null;
     const { strong, lemma } = summary;
+    // There is no Septuagint search: a Greek lemma is looked up in the NT.
+    const lxx = sourceOfDoc(doc) === 'swete-lxx-lowfat';
     return (
       <div className="kr-reveal-strongs">
         {strong && <>Strong’s </>}
@@ -775,9 +782,11 @@ export function DiagramCanvas() {
           type="button"
           className="kr-reveal-link"
           onClick={() => setSearchPrefill({ text: lemma, language: searchLang })}
-          title={`Search every book for “${lemma}” (fills the Search tab; then hit search)`}
+          title={`Search ${lxx ? 'the New Testament' : 'every book'} for “${lemma}” (fills the Search tab; then hit search)`}
         >
-          {strong ? `${searchLang === 'grc' ? 'G' : 'H'}${strong}` : `Find “${lemma}” everywhere`}
+          {strong
+            ? `${searchLang === 'grc' ? 'G' : 'H'}${strong}${lxx ? ' · find in the New Testament' : ''}`
+            : `Find “${lemma}” ${lxx ? 'in the New Testament' : 'everywhere'}`}
         </button>
       </div>
     );
@@ -879,10 +888,10 @@ export function DiagramCanvas() {
               <button
                 className={showEnglish ? 'active' : ''}
                 onClick={() => setVersion('en')}
-                title={BSB_TOGGLE_TIP}
+                title={lxxEdition ? 'English verses, not aligned word by word' : BSB_TOGGLE_TIP}
                 data-tour="source-english"
               >
-                English (BSB)
+                English ({lxxEdition === 'web' ? 'WEB' : lxxEdition === 'machine' ? 'machine' : 'BSB'})
               </button>
             </div>
           ) : (
@@ -924,7 +933,9 @@ export function DiagramCanvas() {
           )}
         </div>
         {!collapsedNow &&
-          (showEnglish ? (
+          (showEnglish && lxxEdition ? (
+            <SweteEnglish verses={lxxVerses} />
+          ) : showEnglish ? (
             <div className="source-text english" title="Berean Standard Bible (word-aligned)">
               {parallel!.verses.map((v) => (
                 <Fragment key={v.key}>

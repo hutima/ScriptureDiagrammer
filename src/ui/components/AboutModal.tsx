@@ -123,6 +123,15 @@ export function AboutModal({ onClose }: { onClose: () => void }) {
               (CC BY 4.0).
             </li>
             <li>
+              <strong>Septuagint English</strong> — whole verses, not aligned to the Greek: the Berean
+              Standard Bible for books shared with the Hebrew Bible; the{' '}
+              <a href="https://worldenglish.bible" target="_blank" rel="noopener noreferrer">
+                World English Bible
+              </a>{' '}
+              Updated (public domain) for the others, or a labelled machine translation where it has
+              no text.
+            </li>
+            <li>
               <strong>Strong’s lexicon</strong> — James Strong’s Exhaustive Concordance (1904,
               public domain), machine‑readable edition from{' '}
               <a href="https://github.com/openscriptures/strongs" target="_blank" rel="noopener noreferrer">
