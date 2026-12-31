@@ -148,7 +148,9 @@ export function describeFunction(doc: KrDocument, nodeId: string): FunctionSumma
     detail,
     analysis: up ? analysisNote(up.provenance) : undefined,
     grammar: grammarString(doc, nodeId),
-    gloss: tok?.gloss ? tidyGloss(tok.gloss) : undefined,
+    gloss: tok?.gloss
+      ? `${tidyGloss(tok.gloss)}${tok.morphology?.extra?.provisional ? ' (provisional)' : ''}`
+      : undefined,
     translit: tok ? transliterationOf(tok) : undefined,
     strong: tok?.morphology?.extra?.strong,
     lemma: tok ? tok.lemma?.trim() || tok.surface.trim() : undefined,

@@ -1,5 +1,7 @@
 import type { KrDocument, Relation, SourceConstituencyNode, SyntaxNode, Token } from '@/domain/schema';
 import { KrDocumentSchema, SCHEMA_VERSION } from '@/domain/schema';
+import { sourceOfDoc } from './sources';
+import { sweteRefOfTitle, sweteTitle } from './sweteExpand';
 
 /**
  * Combine several GNT sentence documents into one "passage" document so a reader
@@ -29,6 +31,8 @@ function selectionHash(docs: KrDocument[]): string {
   return (h >>> 0).toString(36);
 }
 
+const isSwete = (doc: KrDocument) => sourceOfDoc(doc) === 'swete-lxx-lowfat';
+
 /** Strip the book name from a title like "Romans 5:1" → "5:1". */
 function verseOf(title: string): string {
   const m = title.match(/(\d+:\d+(?:[–-]\d+)?)\s*$/);
@@ -42,6 +46,7 @@ function verseOf(title: string): string {
  * number reads far better than repeating each sentence's opening words.
  */
 function memberLabel(doc: KrDocument, index: number): string {
+  if (isSwete(doc)) return sweteRefOfTitle(doc.title) || String(index + 1);
   return /\d+:\d+/.test(doc.title) ? verseOf(doc.title) : String(index + 1);
 }
 
@@ -161,9 +166,22 @@ function coordinatePassage(valid: KrDocument[]): KrDocument | null {
   });
 }
 
+/** As below for the Septuagint, whose labels need not be numbers. */
+function sweteRange(first: string, last: string): string {
+  const firstRef = sweteRefOfTitle(first);
+  const lastRef = sweteRefOfTitle(last);
+  if (!firstRef || !lastRef) return first;
+  const start = firstRef.split(/[–-]/)[0]!;
+  const lastStart = lastRef.split(/[–-]/)[0]!;
+  let end = lastRef.split(/[–-]/).pop()!;
+  if (!end.includes(':') && lastStart.includes(':')) end = `${lastStart.split(':')[0]}:${end}`;
+  return sweteTitle(first.slice(0, -firstRef.length).trim(), [start, end]);
+}
+
 /** The book + verse-range title for a set of consecutive sentence documents. */
 function passageTitle(valid: KrDocument[]): string {
   const first = valid[0]!;
+  if (isSwete(first)) return sweteRange(first.title, valid[valid.length - 1]!.title);
   // Typed/LLM passages carry no verse reference — title after the opening
   // sentence rather than splicing every sentence's first words together.
   if (!/\d+:\d+/.test(first.title)) return first.title;

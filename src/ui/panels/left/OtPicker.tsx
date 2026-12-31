@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useEditorStore } from '@/state';
-import { loadSweteBooks, loadSweteChapter, sweteLocation, type SweteBook } from '@/io/swete';
+import { cacheSweteBook, loadSweteBooks, loadSweteChapter, sweteLocation, type SweteBook } from '@/io/swete';
 import { OT_BOOKS, cacheOtChapter, loadOtChapter, combinePassage, type OtBook } from '@/io';
 import type { KrDocument } from '@/domain/schema';
 import { applyStoredPatch } from '@/persistence';
@@ -31,6 +31,7 @@ export function OtPicker() {
   const [source, setSource] = useState<'hebrew' | 'swete'>(() => sweteLocation(doc.id) ? 'swete' : 'hebrew');
   const [sweteBooks, setSweteBooks] = useState<OtBook[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (sweteLocation(doc.id)) setSource('swete');
     else if (doc.language === 'hbo') setSource('hebrew');
@@ -45,7 +46,7 @@ export function OtPicker() {
       if (active) setError(e.message);
     });
     return () => { active = false; };
-  }, [source, sweteBooks]);
+  }, [source, sweteBooks, attempt]);
   const books = source === 'hebrew' ? OT_BOOKS : sweteBooks;
   return (
     <div className="gnt-picker">
@@ -62,7 +63,10 @@ export function OtPicker() {
         </p>
       )}
       {books?.length ? <PassagePicker key={source} source={source} books={books} /> :
-        <p>{error ?? 'Loading books…'}</p>}
+        <p>
+          {error ?? 'Loading books…'}{' '}
+          {error && <button className="mini" onClick={() => setAttempt((n) => n + 1)}>Try again</button>}
+        </p>}
     </div>
   );
 }
@@ -149,7 +153,8 @@ function PassagePicker({ source, books }: { source: 'hebrew' | 'swete'; books: O
 
   const saveOffline = async (b: OtBook, ch: number) => {
     setCacheState('saving');
-    setCacheState((await cacheOtChapter(b, ch)) ? 'saved' : 'error');
+    const saved = source === 'swete' ? cacheSweteBook(b) : cacheOtChapter(b, ch);
+    setCacheState((await saved) ? 'saved' : 'error');
   };
 
   const toggle = (id: string) =>
@@ -196,7 +201,11 @@ function PassagePicker({ source, books }: { source: 'hebrew' | 'swete'; books: O
   };
 
   /** "Genesis 1:1" → "1:1" for a compact list. */
-  const verse = (title: string) => title.replace(/^.*?(\d+:\d+(?:[–-]\d+)?)\s*$/, '$1');
+  // LXX labels need not be numbers ("Esther prologue:1"), so there the book name is dropped.
+  const verse = (title: string) =>
+    source === 'swete' && title.startsWith(`${book.name} `)
+      ? title.slice(book.name.length + 1)
+      : title.replace(/^.*?(\d+:\d+(?:[–-]\d+)?)\s*$/, '$1');
 
   return (
     <div className="gnt-picker">
@@ -239,19 +248,24 @@ function PassagePicker({ source, books }: { source: 'hebrew' | 'swete'; books: O
       </div>
       <div className="row">
         {loading && <span style={{ fontSize: 12, color: 'var(--ink-soft, #667)' }}>Loading…</span>}
-        {source === 'hebrew' && <button
+        <button
           className="mini"
           disabled={cacheState === 'saving' || cacheState === 'saved'}
-          title="Download this chapter for offline use"
+          title={`Download this ${source === 'swete' ? 'book' : 'chapter'} for offline use`}
           onClick={() => void saveOffline(book, chapter)}
         >
           {cacheState === 'saving' ? 'Saving…' : cacheState === 'saved' ? 'Saved ✓' : 'Save offline'}
-        </button>}
+        </button>
       </div>
       {cacheState === 'error' && (
         <p style={{ color: 'var(--danger)', fontSize: 12 }}>Couldn’t save offline.</p>
       )}
-      {error && <p style={{ color: 'var(--danger)', fontSize: 12 }}>{error}</p>}
+      {error && (
+        <p style={{ color: 'var(--danger)', fontSize: 12 }}>
+          {error}{' '}
+          <button className="mini" onClick={() => void loadChapter(book, chapter)}>Try again</button>
+        </p>
+      )}
 
       {passages && (
         <div className="gnt-passages">

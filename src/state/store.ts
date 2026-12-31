@@ -1,4 +1,5 @@
 import { loadSweteBooks, loadSweteChapter, sweteLocation } from '@/io/swete';
+import { stableSweteId } from '@/persistence/sweteIds';
 import { create } from 'zustand';
 import type {
   KrDocument,
@@ -651,9 +652,10 @@ async function restoreNavContext(
       const location = sweteLocation(doc.id);
       if (location) {
         const work = (await loadSweteBooks()).find((b) => b.num === location.book);
-        if (!work || work.revision !== location.revision) return;
+        if (!work) return;
         const siblings = await loadSweteChapter(work, location.chapter);
-        const first = siblings.findIndex((s) => doc.id === s.id || doc.id.startsWith(`passage_${s.id}_`));
+        const id = stableSweteId(doc.id);
+        const first = siblings.findIndex((s) => id === s.id || id.startsWith(`passage_${s.id}_`));
         if (first >= 0 && useEditorStore.getState().doc.id === doc.id) setGntContext(siblings, first);
         return;
       }

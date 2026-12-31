@@ -1,35 +1,31 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { loadSweteBooks, loadSweteChapter } from '@/io/swete';
+import { loadSweteBooks, loadSweteChapter, sweteLocation } from '@/io/swete';
 import { sourceIdForCorpus } from '@/io/sources';
+import { applyStoredPatch, savePatch, loadPatch } from '@/persistence';
+import { diffDocuments, hashBase } from '@/domain/patch';
 
+const base = 'https://hutima.github.io/GNTReader/lxx-trees/';
 const book = { num: 53, name: 'Ezekiel', abbr: 'Ezek', code: '053', chapters: 48, revision: 'abcdef123456' };
-const indexUrl = 'https://hutima.github.io/GNTReader/lxx-lowfat/index.json';
-const xml = `<book name="Ezekiel"><sentence><wg class="cl" n="1">
-  <wg class="np" role="s" n="2"><w class="noun" n="3" lemma="θεός">θεός</w></wg>
-  <wg class="vp" role="v" n="4"><w class="verb" n="5" lemma="λέγω">λέγει</w></wg>
-</wg></sentence></book>`;
+/** Invented words; no corpus text. */
+const trees = {
+  version: 1, work: '053', name: 'Ezekiel',
+  lemmas: ['θεός', 'λέγω'], morphs: ['noun', 'verb'], words: ['θεός 0 0 god', 'λέγει 1 1 says'],
+  labels: ['||cl', 'np|||', '|||', 'vp|||', 'cl|||'],
+  sentences: [[1, ['0', '1.'], '(4(1:1 2)(3:2 2))', '45:1']],
+};
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  localStorage.clear();
+});
 
 describe('Swete loader', () => {
-  it('loads the revisioned chapter and retains source identity', async () => {
-    const fetchMock = vi.fn()
-      .mockResolvedValueOnce(new Response(JSON.stringify({ version: 1, books: [book] })))
-      .mockResolvedValueOnce(new Response(xml));
-    vi.stubGlobal('fetch', fetchMock);
-    const books = await loadSweteBooks();
-    expect(books).toEqual([book]);
-    expect(fetchMock).toHaveBeenNthCalledWith(1, indexUrl, { cache: 'no-cache' });
-    const docs = await loadSweteChapter(books[0], 45);
-    expect(fetchMock).toHaveBeenNthCalledWith(2, 'https://hutima.github.io/GNTReader/lxx-lowfat/053/45.xml?v=abcdef123456');
-    expect(docs).toHaveLength(1);
-    expect(docs[0].id).toContain('swete_053_45_abcdef123456');
-    expect(sourceIdForCorpus(docs[0], 'ot')).toBe('swete-lxx-lowfat');
-  });
-
-  it('rejects a missing index', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 404 })));
-    await expect(loadSweteBooks()).rejects.toThrow();
+  it('rejects a missing index, then loads on the next try', async () => {
+    vi.stubGlobal('fetch', vi.fn()
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ version: 1, books: [book] }))));
+    await expect(loadSweteBooks()).rejects.toThrow('Check your connection');
+    await expect(loadSweteBooks()).resolves.toEqual([book]);
   });
 
   it('rejects malformed index data', async () => {
@@ -39,8 +35,39 @@ describe('Swete loader', () => {
     await expect(loadSweteBooks()).rejects.toThrow();
   });
 
-  it('rejects an empty chapter', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('<book/>')));
-    await expect(loadSweteChapter(book, 45)).rejects.toThrow();
+  it('retries a failed book and then reads chapters from memory', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(null, { status: 404 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify(trees)));
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(loadSweteChapter(book, 45)).rejects.toThrow('error 404');
+    const docs = await loadSweteChapter(book, 45);
+    await loadSweteChapter(book, 45);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenLastCalledWith(`${base}053.json?v=abcdef123456`);
+    expect(docs[0]!.id).toBe('swete_053_45_ezekiel_0');
+    expect(docs[0]!.title).toBe('Ezekiel 45:1');
+    expect(docs[0]!.text).toBe('θεός λέγει.');
+    expect(sourceIdForCorpus(docs[0]!, 'ot')).toBe('swete-lxx-lowfat');
+    await expect(loadSweteChapter(book, 44)).rejects.toThrow('No documents');
+  });
+
+  it('reads old and new ids, and adopts edits saved under an old one', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify(trees))));
+    const [doc] = await loadSweteChapter({ ...book, revision: '000000000001' } as typeof book, 45);
+    const oldId = 'swete_053_45_abcdef123456_ezekiel_0';
+    expect(sweteLocation(oldId)).toEqual({ book: 53, chapter: 45 });
+    expect(sweteLocation(doc!.id)).toEqual({ book: 53, chapter: 45 });
+    savePatch(oldId, diffDocuments(
+      doc!,
+      doc!,
+      { corpus: 'ot', passageId: oldId, sourceId: 'swete-lxx-lowfat', baseHash: hashBase(doc!) },
+      '2026-01-01T00:00:00.000Z',
+    ));
+    localStorage.setItem(`kr:notes:${oldId}`, 'note');
+    applyStoredPatch(doc!);
+    expect(loadPatch(oldId)).toBeNull();
+    expect(loadPatch(doc!.id)).not.toBeNull();
+    expect(localStorage.getItem(`kr:notes:${doc!.id}`)).toBe('note');
   });
 });

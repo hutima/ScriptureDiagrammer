@@ -1,18 +1,44 @@
 import type { KrDocument } from '@/domain/schema';
 import { lowfatToDocuments } from './lowfat';
 import type { OtBook } from './ot';
+import { expandSweteChapter, isSweteTrees, sweteTitle, type SweteTrees } from './sweteExpand';
 
 export interface SweteBook extends OtBook {
   revision: string;
   chapterLabels?: string[];
 }
 
+/** Document ids carried the data revision until it moved out of them. */
 export function sweteLocation(id: string) {
-  const match = /^(?:passage_)?swete_(\d{3})_(\d+)_([a-f0-9]{12})_/i.exec(id);
-  return match ? { book: Number(match[1]), chapter: Number(match[2]), revision: match[3] } : undefined;
+  const match = /^(?:passage_)?swete_(\d{3})_(\d+)_/i.exec(id);
+  return match ? { book: Number(match[1]), chapter: Number(match[2]) } : undefined;
 }
 
-const INDEX_URL = 'https://hutima.github.io/GNTReader/lxx-lowfat/index.json';
+/** `VITE_LXX_TREES_URL` points local testing at another copy of the files. */
+function baseUrl(): string {
+  const url: string = import.meta.env.VITE_LXX_TREES_URL || 'https://hutima.github.io/GNTReader/lxx-trees/';
+  return url.endsWith('/') ? url : `${url}/`;
+}
+const indexUrl = () => `${baseUrl()}index.json`;
+const bookUrl = (book: SweteBook) => `${baseUrl()}${book.code}.json?v=${book.revision}`;
+
+/** The service worker's runtime cache (see src/sw.ts). */
+const CORPUS_CACHE = 'gnt-books-v1';
+
+async function fetchJson(url: string, what: string, init?: RequestInit): Promise<unknown> {
+  let response: Response;
+  try {
+    response = await (init ? fetch(url, init) : fetch(url));
+  } catch {
+    throw new Error(`Could not load ${what}. Check your connection and try again.`);
+  }
+  if (!response.ok) throw new Error(`Could not load ${what} (error ${response.status}). Try again.`);
+  try {
+    return await response.json();
+  } catch {
+    throw new Error(`Could not load ${what}: the file is damaged. Try again.`);
+  }
+}
 
 function isSweteBook(value: unknown): value is SweteBook {
   if (!value || typeof value !== 'object') return false;
@@ -29,9 +55,7 @@ function isSweteBook(value: unknown): value is SweteBook {
 }
 
 export async function loadSweteBooks(): Promise<SweteBook[]> {
-  const response = await fetch(INDEX_URL, { cache: 'no-cache' });
-  if (!response.ok) throw new Error(`Could not load Swete index (${response.status}).`);
-  const index: unknown = await response.json();
+  const index = await fetchJson(indexUrl(), 'the Septuagint book list', { cache: 'no-cache' });
   if (!index || typeof index !== 'object') throw new Error('Invalid Swete index.');
   const { version, books } = index as Record<string, unknown>;
   if (version !== 1 || !Array.isArray(books) || !books.length || !books.every(isSweteBook)
@@ -42,19 +66,55 @@ export async function loadSweteBooks(): Promise<SweteBook[]> {
   return books;
 }
 
+/** The last few books read, so turning chapters needs no new request. */
+const held = new Map<string, Promise<SweteTrees>>();
+const HELD_BOOKS = 3;
+
+function loadTrees(book: SweteBook): Promise<SweteTrees> {
+  const url = bookUrl(book);
+  let trees = held.get(url);
+  if (!trees) {
+    trees = fetchJson(url, book.name).then((value) => {
+      if (!isSweteTrees(value) || value.work !== book.code) {
+        throw new Error(`Could not load ${book.name}: the file is damaged. Try again.`);
+      }
+      return value;
+    });
+    held.set(url, trees);
+    // A failed load is forgotten, so choosing the chapter again retries it.
+    trees.catch(() => held.delete(url));
+    if (held.size > HELD_BOOKS) held.delete(held.keys().next().value!);
+  }
+  return trees;
+}
+
+/** Keep a book (and the book list) for offline reading. */
+export async function cacheSweteBook(book: OtBook): Promise<boolean> {
+  if (!isSweteBook(book) || typeof caches === 'undefined') return false;
+  try {
+    const cache = await caches.open(CORPUS_CACHE);
+    await cache.addAll([indexUrl(), bookUrl(book)]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function loadSweteChapter(book: OtBook, ch: number): Promise<KrDocument[]> {
   if (!isSweteBook(book) || !Number.isInteger(ch) || ch < 1 || ch > book.chapters) {
     throw new Error('Invalid Swete chapter.');
   }
-  const url = new URL(`${book.code}/${ch}.xml`, INDEX_URL);
-  url.searchParams.set('v', book.revision);
-  const response = await fetch(url.toString());
-  if (!response.ok) throw new Error(`Could not load ${book.name} ${ch} (${response.status}).`);
-  const docs = lowfatToDocuments(await response.text(), {
+  const label = book.chapterLabels?.[ch - 1] ?? String(ch);
+  const { xml, sentences } = expandSweteChapter(await loadTrees(book), label);
+  const docs = lowfatToDocuments(xml, {
     book: book.name,
-    docIdPrefix: `swete_${book.code}_${ch}_${book.revision}`,
+    docIdPrefix: `swete_${book.code}_${ch}`,
     sourceId: 'swete-lxx-lowfat',
   });
-  if (!docs.length) throw new Error(`No documents in ${book.name} ${ch}.`);
-  return docs;
+  if (!docs.length || docs.length !== sentences.length) throw new Error(`No documents in ${book.name} ${ch}.`);
+  return docs.map((doc, i) => ({
+    ...doc,
+    title: sweteTitle(book.name, sentences[i]!.refs),
+    text: sentences[i]!.text,
+  }));
 }

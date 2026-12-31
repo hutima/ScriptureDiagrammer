@@ -24,6 +24,34 @@ cleanupOutdatedCaches();
 // runtime cache so a book opened once (or an offline download, see io/offline.ts)
 // stays available with no network. These XML trees are immutable. The cache name
 // is kept as 'gnt-books-v1' for continuity, though it now holds every corpus.
+// The Septuagint books (GNTReader `lxx-trees/`): the list is network-first so a
+// new data revision is seen; a book is cache-first under its `?v=` revision, and
+// a new revision replaces the old copy.
+self.addEventListener('fetch', (event) => {
+  const url = new URL(event.request.url);
+  if (event.request.method !== 'GET' || !/\/lxx-trees\/(index|\d{3})\.json$/.test(url.pathname)) return;
+  const isIndex = url.pathname.endsWith('/index.json');
+  event.respondWith(
+    caches.open('gnt-books-v1').then(async (cache) => {
+      const hit = await cache.match(event.request);
+      if (hit && !isIndex) return hit;
+      try {
+        const res = await fetch(event.request);
+        if (res.ok) {
+          await cache.delete(event.request, { ignoreSearch: true });
+          await cache.put(event.request, res.clone());
+        }
+        return res;
+      } catch (error) {
+        // An older copy of the book is better than none.
+        const old = hit ?? (await cache.match(event.request, { ignoreSearch: true }));
+        if (old) return old;
+        throw error;
+      }
+    }),
+  );
+});
+
 self.addEventListener('fetch', (event) => {
   const p = new URL(event.request.url).pathname;
   const isCorpus =

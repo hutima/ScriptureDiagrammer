@@ -12,6 +12,8 @@ import {
 } from '@/domain/schema';
 import { applyPatch, hashBase } from '@/domain/patch';
 import { sourceIdForCorpus } from '@/io/sources';
+import { sweteLocation } from '@/io/swete';
+import { unhashedSweteId } from './sweteIds';
 
 /**
  * USER-DATA PERSISTENCE — compact per-passage records stored separately from the
@@ -90,6 +92,7 @@ export function deletePatch(passageId: string): void {
  * belong to — and a warning is logged.
  */
 export function applyStoredPatch(base: KrDocument): KrDocument {
+  adoptSweteEdits(base);
   const patch = loadPatch(base.id);
   if (!patch) return base;
   if (patch.base.sourceId) {
@@ -109,6 +112,34 @@ export function applyStoredPatch(base: KrDocument): KrDocument {
     return base;
   }
   return applyPatch(base, patch);
+}
+
+/**
+ * Swete document ids used to carry the data revision. Move everything saved under
+ * such an id to the revision-free one. A combined passage's id also hashes its
+ * members' ids, so it is recognised by the patch's base hash.
+ */
+function adoptSweteEdits(base: KrDocument): void {
+  if (!sweteLocation(base.id) || typeof localStorage === 'undefined') return;
+  const prefixes = [PATCH_PREFIX, SERMON_PREFIX, VARIANTS_PREFIX, 'kr:notes:'];
+  if (prefixes.some((p) => safeGet(p + base.id) !== null)) return;
+  const combined = base.id.startsWith('passage_');
+  const wanted = unhashedSweteId(base.id);
+  for (const prefix of prefixes) {
+    for (const key of keysWithPrefix(prefix)) {
+      const oldId = key.slice(prefix.length);
+      if (oldId === base.id || unhashedSweteId(oldId) !== wanted) continue;
+      const patch = loadPatch(oldId);
+      if (patch?.base.baseHash ? patch.base.baseHash !== hashBase(base) : combined) continue;
+      for (const p of prefixes) {
+        const value = safeGet(p + oldId);
+        if (value === null) continue;
+        safeSet(p + base.id, value.split(oldId).join(base.id));
+        if (safeGet(p + base.id) !== null) safeRemove(p + oldId);
+      }
+      return;
+    }
+  }
 }
 
 // --- sermon prep --------------------------------------------------------------
