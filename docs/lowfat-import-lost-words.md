@@ -45,3 +45,16 @@ The original report covered 20 machine-generated Septuagint books. Wisdom
 45:15 lost καὶ εἰς ὁλοκαυτώματα καὶ. Those XML files are outside this
 repository. A synthetic three-member regression covers the reported
 four-word omission without claiming to reproduce the full verse.
+
+## Local Swete export check
+
+A separate run against GNTReader’s 57 local trial exports checked 38,435
+sentences in batches of 60. After the fix, all 601,851 words matched the
+source IDs and surfaces in reading order. The original converter also
+lost καὶ in five more passages (Swete numbering) — 4 Kingdoms 22:15–17,
+2 Chronicles 34:28, Sirach 7:34, Malachi 2:12 and Jeremiah 42:17.
+
+The nine affected sentences passed document validation with source
+trees and produced layouts in all five modes. The local trial files are
+outside the automated suite. These checks establish word preservation,
+not the linguistic accuracy of the machine-generated analyses.
