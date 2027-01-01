@@ -23,7 +23,7 @@ describe('store — contested readings', () => {
     store.getState().previewAlternateReading('alt_1john_1_1_chain');
     const s = store.getState();
     expect(s.previewDoc).not.toBeNull();
-    expect(s.previewDoc!.syntax.relations.find((r) => r.id === 'r2')!.headId).toBe('n_rc1');
+    expect(s.previewDoc!.syntax.relations.find((r) => r.id === 'r2')!.headId).toBe('n_rc_chain');
     expect(s.contested.previewAlternateReadingId).toBe('alt_1john_1_1_chain');
     // single-preview by default (the mobile-safe path)
     expect(s.contested.alternateDisplayMode).toBe('single-preview');
@@ -43,7 +43,7 @@ describe('store — contested readings', () => {
     const id = store.getState().baseDoc!.id;
     store.getState().adoptContestedReading('alt_1john_1_1_chain');
     const s = store.getState();
-    expect(s.doc.syntax.relations.find((r) => r.id === 'r2')!.headId).toBe('n_rc1');
+    expect(s.doc.syntax.relations.find((r) => r.id === 'r2')!.headId).toBe('n_rc_chain');
     expect(s.previewDoc).toBeNull();
     const patch = loadPatch(id);
     expect(patch).not.toBeNull();
@@ -82,7 +82,7 @@ describe('store — contested readings', () => {
   it('restoreBaseParse discards an adopted custom parse', () => {
     const id = store.getState().baseDoc!.id;
     store.getState().adoptContestedReading('alt_1john_1_1_chain');
-    expect(store.getState().doc.syntax.relations.find((r) => r.id === 'r2')!.headId).toBe('n_rc1');
+    expect(store.getState().doc.syntax.relations.find((r) => r.id === 'r2')!.headId).toBe('n_rc_chain');
     store.getState().restoreBaseParse();
     expect(store.getState().doc.syntax.relations.find((r) => r.id === 'r2')!.headId).toBe('n_root');
     expect(loadPatch(id)).toBeNull();

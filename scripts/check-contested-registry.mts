@@ -5,6 +5,8 @@
  *   - every affected token/node/relation id exists in that passage,
  *   - every alternate references a real issue and the same passage,
  *   - every syntax overlay changes something, and lays out without throwing.
+ *   - every semantic overlay touches the issue's words,
+ *   - every textual variant differs from the base wording.
  * It also WARNS when an overlay leaves a node with two heads or makes a loop.
  *
  * Offline passages (fixtures + bundled Philippians) always check; network
@@ -204,6 +206,16 @@ async function checkRegistry(
       }
       if (reading.semanticOverlay?.relationId && !relIds.has(reading.semanticOverlay.relationId))
         fail(`semantic overlay ${reading.id} → missing relation ${reading.semanticOverlay.relationId}`);
+      // Ids can exist and still point at the wrong word, or offer the base's own.
+      const overlay = doc.syntax.relations.find((r) => r.id === reading.semanticOverlay?.relationId);
+      const ends = doc.syntax.nodes.filter((n) => n.id === overlay?.headId || n.id === overlay?.dependentId);
+      if (overlay && !ends.some((n) => n.tokenIds.some((t) => issue.affectedTokenIds.includes(t))))
+        fail(`semantic overlay ${reading.id} → ${overlay.id} touches none of the issue's words`);
+      const bare = (s: string) => s.normalize('NFC').toLowerCase();
+      const printed = (reading.textualVariant?.affectedBaseTokenIds ?? [])
+        .map((t) => bare(doc.tokens.find((k) => k.id === t)?.surface ?? '')).join(' ');
+      if (reading.textualVariant && printed === bare((reading.textualVariant.variantTokens ?? []).map((t) => t.surface).join(' ')))
+        fail(`textual variant ${reading.id} offers what the base already reads`);
       if (reading.textualVariant?.affectedBaseTokenIds) {
         for (const t of reading.textualVariant.affectedBaseTokenIds)
           if (!tokenIds.has(t)) fail(`textual variant ${reading.id} → missing token ${t}`);

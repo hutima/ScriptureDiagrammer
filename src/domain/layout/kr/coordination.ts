@@ -16,6 +16,7 @@ import {
   subtreeMinIndex,
   wordConjunctRels,
   wordTone,
+  showLabel,
 } from './classify';
 import { coordinatorMarks, coordinatorTexts, reserveJoinSpans } from './coordinators';
 import { drawDiagonalCoordination, drawDiagonalModifier } from './diagonal';
@@ -23,7 +24,7 @@ import { drawInfinitive } from './infinitives';
 import { drawPp, drawPpCoordination } from './prepositions';
 import { blockAscent, pedestalRoom } from './geometry';
 import { elementRects } from './packing';
-import { eid, line, translate, wordText } from './primitives';
+import { eid, line, smallText, translate, wordText } from './primitives';
 import type { Block, Ctx } from './types';
 import { layoutHead } from './word';
 
@@ -397,6 +398,10 @@ export function layoutPredicateArm(ctx: Ctx, verbNode: SyntaxNode, seen: Set<str
       const objX = cursor + LAYOUT.diagRun;
       elements.push(...translate(block, objX, oTop));
       elements.push(line(eid(), cursor, 0, objX + block.wordLeft, oTop, 'solid', 'stem', undefined, rel.id));
+      // The joining word (ἵνα, ὅτι) has no node of its own to draw it.
+      if (rel.label && showLabel(ctx, rel.dependentId)) {
+        elements.push(smallText(eid(), objX + block.wordLeft - 8, oTop - 6, rel.label, 'end', rel.id, rel.labelNodeId));
+      }
       ext = { right: objX + block.width, bottom: oTop + block.height };
     }
     belowMaxBottom = Math.max(belowMaxBottom, ext.bottom);
