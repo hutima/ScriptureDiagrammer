@@ -37,21 +37,23 @@ function findTargetRect(selector?: string): DOMRect | null {
 export function FirstRunTutorial() {
   const active = useTutorialStore((s) => s.active);
   const firstRun = useEditorStore((s) => s.firstRun);
+  const postponed = useTutorialStore((s) => s.postponed);
 
   // Offer the tour once, after the shell has settled (session restore opens the
   // sources panel and the picker starts loading John). Two reasons to offer it:
   // a device's first-ever launch (`firstRun`), or a one-time version reset for a
   // returning user who saw an OLDER tutorial (`isTutorialResetPending`, see
   // tutorialState). Never when the CURRENT version has been completed/dismissed,
-  // and never when localStorage is unavailable (both checks fail open).
+  // never when localStorage is unavailable (both checks fail open), and not over
+  // a passage opened from a link.
   useEffect(() => {
-    if (isTutorialSeen()) return;
+    if (postponed || isTutorialSeen()) return;
     if (!firstRun && !isTutorialResetPending()) return;
     const t = setTimeout(() => {
       if (!isTutorialSeen()) useTutorialStore.getState().start();
     }, 700);
     return () => clearTimeout(t);
-  }, [firstRun]);
+  }, [firstRun, postponed]);
 
   if (!active) return null;
   return <TutorialOverlay />;

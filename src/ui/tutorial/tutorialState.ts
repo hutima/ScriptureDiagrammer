@@ -104,6 +104,10 @@ export interface TutorialStore {
   active: boolean;
   /** The current step (meaningful only while `active`). */
   stepId: TutorialStepId;
+  /** True while a linked passage is being shown: the tour must not offer itself over it. */
+  postponed: boolean;
+  /** Hide the tour for a linked passage (true), or let it offer itself again (false). Not remembered. */
+  postpone: (value: boolean) => void;
   /** Start (or restart) the walkthrough from the first step. */
   start: () => void;
   /** Move to the next step; finishing the last step exits as completed. */
@@ -118,6 +122,8 @@ export interface TutorialStore {
 export const useTutorialStore = create<TutorialStore>((set, get) => ({
   active: false,
   stepId: 'pick',
+  postponed: false,
+  postpone: (value) => set(value ? { postponed: true, active: false } : { postponed: false }),
   start: () => set({ active: true, stepId: TUTORIAL_FLOW[0] }),
   advance: () => {
     const i = TUTORIAL_FLOW.indexOf(get().stepId);

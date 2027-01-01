@@ -8,6 +8,14 @@ Checks before a change is done: typecheck, lint, tests (`npm test`), build, and 
 
 Search tab: after changing the source or book while another book is still loading, the results can be from the first book under the second one's name (Genesis as "Daniel"). Choosing another book and then the wanted one again corrects it. `loadUnit` in `src/ui/panels/left/SearchPicker.tsx` stores whichever load ends last; it should ignore a load that is no longer the chosen one. The user decided that it is too small to fix on its own.
 
+## Links to a passage (2027-01-01)
+
+`#open=gnt:12:1:8` opens a passage; README.md has the format, which GNTReader writes. `src/io/passageLink.ts` reads the link and chooses the sentences, `src/ui/components/PassageOpener.tsx` decides at startup between link and last session, and `openSentences` (`src/state/openSentences.ts`) is the one open path for links and both pickers. It hands a single sentence over without its saved edits applied, because `loadDocument` applies them: before, editing a sentence reopened from a picker replaced its earlier saved edits.
+
+Every WLC verse is one sentence, so the word never matters in Hebrew. In SBLGNT 1,486 of 7,939 verses lie in several sentences. In the Septuagint about 10,200 of 29,700 do; GNTReader sends the word's place among the verse's real words (`lxxVisibleChunks` there), which is the order of the trees.
+
+A linked passage holds the first-run walkthrough back for that visit; it stays available in the Guide.
+
 ## Hebrew and Aramaic glosses, Aramaic Strong's numbers (2027-01-01)
 
 MACULA Hebrew divides the English of a written word over its parts from left to right, so the ending often had the meaning: in Daniel 2:23 the word for "fathers" showed only "of". `placeGlosses` (`src/io/hebrewGlosses.ts`) puts each English word back at the part it translates. `macula-hebrew.ts` applies it to the parsed chapter before anything reads it. The downloaded XML is unchanged, so no cache key changes, and saved edits keep working because their fingerprint uses ids and surfaces only.

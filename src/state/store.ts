@@ -694,6 +694,8 @@ async function restoreNavContext(
       if (book && ch) passages = await loadOtChapter(book, Number(ch[1]));
     }
     if (!passages || passages.length === 0) return;
+    // Another passage, with its own siblings, was opened during the load.
+    if (useEditorStore.getState().doc.id !== doc.id) return;
     const ref = startRef(doc.title);
     const idx = passages.findIndex((p) => startRef(p.title) === ref);
     setGntContext(passages, idx >= 0 ? idx : 0);
@@ -1046,10 +1048,12 @@ export const useEditorStore = create<EditorStore>((set, get) => {
         }
         return;
       }
-      if (id === get().doc.id) return;
+      const openId = get().doc.id;
+      if (id === openId) return;
       const live = await getDocument(id);
       if (!live) return;
       const base = (await getBase(id)) ?? null;
+      if (get().doc.id !== openId) return; // a passage was opened meanwhile
       const saved = loadPassageNotes(live.id);
       const next = saved != null ? { ...live, notes: saved } : live;
       set({
