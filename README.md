@@ -196,6 +196,32 @@ Sample diagrams can be regenerated as standalone SVGs with
 
 ---
 
+## Links to a passage
+
+```
+https://hutima.github.io/ScriptureDiagrammer/#open=<source>:<book>:<chapter>:<verse>[:<word>]
+```
+
+| Part | Meaning |
+| --- | --- |
+| `source` | `gnt` (SBLGNT), `ot` (Hebrew WLC) or `lxx` (Swete Septuagint) |
+| `book` | `gnt` 1–27, `ot` 1–39, `lxx` the Swete work number |
+| `chapter` | from 1; for `lxx` the position among the book's chapters, whose label may differ |
+| `verse` | the verse label without the chapter: `9`, or `1a` in the Septuagint |
+| `word` | optional: the word's place in the verse, from 1 |
+
+Colossians 1:8 is `#open=gnt:12:1:8`. The word only chooses the sentence when a verse
+holds several. Greek NT and Hebrew words are looked up by their number in the source
+(`COL 1:8!3`). In the Septuagint the number counts printed chunks, including section
+marks, so it is used only when the word is certainly in the verse's first sentence.
+Otherwise every sentence of the verse opens. GNTReader writes these links: keep the
+format stable.
+
+A link wins over the last session and also works while the app is open. If it cannot be
+opened, the last session stays and a message says why.
+
+---
+
 ## Architecture
 
 Clean, domain-driven, and layered so each piece can be edited or extended in

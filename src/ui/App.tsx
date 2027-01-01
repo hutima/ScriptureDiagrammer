@@ -1,8 +1,7 @@
-import { useEffect } from 'react';
-import { useEditorStore } from '@/state';
 import { ResponsiveShell } from './shell/ResponsiveShell';
 import { UpdateModal } from './components/UpdateModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { PassageOpener } from './components/PassageOpener';
 import { DiagnosticsBanner } from './components/DiagnosticsBanner';
 import { FirstRunTutorial } from './tutorial/FirstRunTutorial';
 
@@ -13,16 +12,12 @@ import { FirstRunTutorial } from './tutorial/FirstRunTutorial';
  * model. This component only mounts the shell plus the global overlays.
  */
 export function App() {
-  // Restore the last viewed passage after a reload (e.g. an iOS pinch-zoom that
-  // blanked the page), so a refresh lands back where the user was.
-  const restoreLastSession = useEditorStore((s) => s.restoreLastSession);
-  useEffect(() => {
-    void restoreLastSession();
-  }, [restoreLastSession]);
-
   return (
     <ErrorBoundary>
       <ResponsiveShell />
+      {/* Opens the passage of a link, or restores the last one; shows a message
+          when a link cannot be opened. */}
+      <PassageOpener />
       {/* Mounted for the mandatory "Update available" overlay; the manual
           updates/cache utility was retired with the top-bar ⟳ button. */}
       <UpdateModal open={false} onClose={() => undefined} />

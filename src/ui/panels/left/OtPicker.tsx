@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { useEditorStore } from '@/state';
+import { openSentences, useEditorStore } from '@/state';
 import { cacheSweteBook, loadSweteBooks, loadSweteChapter, sweteLocation, type SweteBook } from '@/io/swete';
 import { cacheSweteEnglish } from '@/io/sweteEnglish';
-import { OT_BOOKS, cacheOtChapter, loadOtChapter, combinePassage, type OtBook } from '@/io';
+import { OT_BOOKS, cacheOtChapter, loadOtChapter, type OtBook } from '@/io';
 import type { KrDocument } from '@/domain/schema';
-import { applyStoredPatch } from '@/persistence';
 import { getIssuesForPassage } from '@/domain/contested';
 import { useViewport } from '@/ui/responsive';
 
@@ -85,11 +84,6 @@ export function OtPicker() {
 }
 
 function PassagePicker({ source, books }: { source: 'hebrew' | 'swete'; books: OtBook[] }) {
-  const loadDocument = useEditorStore((s) => s.loadDocument);
-  const setMode = useEditorStore((s) => s.setMode);
-  const setGntContext = useEditorStore((s) => s.setGntContext);
-  const setLeftCollapsed = useEditorStore((s) => s.setLeftCollapsed);
-  const setMultiSentenceContested = useEditorStore((s) => s.setMultiSentenceContested);
   const doc = useEditorStore((s) => s.doc);
   // Seed from the CURRENT Hebrew passage so the Book/Chapter reflect what's open
   // instead of always resetting to Genesis 1.
@@ -185,34 +179,7 @@ function PassagePicker({ source, books }: { source: 'hebrew' | 'swete'; books: O
     setChecked(allChecked ? new Set() : new Set((passages ?? []).map((p) => p.id)));
 
   const openChecked = () => {
-    if (!passages) return;
-    const selected = passages.filter((p) => checked.has(p.id));
-    if (!selected.length) return;
-    // Fold in each sentence's saved patch (e.g. a promoted/adopted alternate
-    // reading) BEFORE combining, so a multi-sentence selection shows it instead
-    // of silently reverting that sentence to its untouched base. The apply is
-    // baseHash-guarded: a patch made against a different base is skipped.
-    const patched = selected.map((p) => applyStoredPatch(p));
-    loadDocument(combinePassage(patched), { corpus: 'ot' });
-    const firstIdx = passages.findIndex((p) => checked.has(p.id));
-    setGntContext(passages, firstIdx);
-    setMode('parsed');
-    // Flag any contested/debated readings among the included sentences — but
-    // only for a GENUINE multi-sentence combination (a single checked sentence
-    // opens unchanged, so its own id already matches the normal per-passage
-    // badge; flagging it again here would just duplicate that badge).
-    if (selected.length > 1) {
-      const seenIssueIds = new Set<string>();
-      const multiIssues = selected
-        .flatMap((p) => getIssuesForPassage(p))
-        .filter((i) => (seenIssueIds.has(i.id) ? false : (seenIssueIds.add(i.id), true)));
-      setMultiSentenceContested(multiIssues);
-    } else {
-      setMultiSentenceContested([]);
-    }
-    if (typeof window !== 'undefined' && window.matchMedia('(max-width: 820px)').matches) {
-      setLeftCollapsed(true);
-    }
+    if (passages) openSentences(passages, checked, { corpus: 'ot' });
   };
 
   /** "Genesis 1:1" → "1:1" for a compact list. */

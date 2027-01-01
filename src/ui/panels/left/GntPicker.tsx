@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useEditorStore } from '@/state';
+import { openSentences, useEditorStore } from '@/state';
 import {
   GNT_BOOKS,
   BUNDLED_BOOKS,
@@ -10,7 +10,6 @@ import {
   SBLGNT_BOOKS,
   cacheSblgntBook,
   loadSblgntBook,
-  combinePassage,
   loadOpenTextBook,
   OPENTEXT_BOOKS,
   SYNTAX_SOURCES,
@@ -19,7 +18,6 @@ import {
 } from '@/io';
 import { useViewport } from '@/ui/responsive';
 import type { KrDocument } from '@/domain/schema';
-import { applyStoredPatch } from '@/persistence';
 import { getIssuesForPassage } from '@/domain/contested';
 import { registerGntTutorialBridge } from '@/ui/tutorial/tutorialState';
 
@@ -77,11 +75,6 @@ function loadBookDocs(source: Source, num: number): Promise<KrDocument[]> {
 }
 
 export function GntPicker() {
-  const loadDocument = useEditorStore((s) => s.loadDocument);
-  const setMode = useEditorStore((s) => s.setMode);
-  const setGntContext = useEditorStore((s) => s.setGntContext);
-  const setLeftCollapsed = useEditorStore((s) => s.setLeftCollapsed);
-  const setMultiSentenceContested = useEditorStore((s) => s.setMultiSentenceContested);
   const doc = useEditorStore((s) => s.doc);
   const gntPassages = useEditorStore((s) => s.gntPassages);
   // Seed from the CURRENT passage so reopening Sources (which remounts the panel
@@ -214,37 +207,9 @@ export function GntPicker() {
   // duplicated open flow).
   const openSelection = (ids: Set<string>) => {
     if (!passages) return;
-    const selected = passages.filter((p) => ids.has(p.id));
-    if (!selected.length) return;
-    // Fold in each sentence's saved patch (e.g. a promoted/adopted alternate
-    // reading) BEFORE combining, so a multi-sentence selection shows it instead
-    // of silently reverting that sentence to its untouched base. The apply is
-    // baseHash-guarded: a patch made against a different base is skipped.
-    const patched = selected.map((p) => applyStoredPatch(p));
     // OpenText carries an explicit clause-connector layer, so chained sentences
     // (καί / δέ / διό …) join on one coordinate spine rather than stacking.
-    loadDocument(combinePassage(patched, { coordinate: source === 'opentext' }), { corpus: 'gnt' });
-    // Reading context for prev/next nav: the book's sentences + the first opened.
-    const firstIdx = passages.findIndex((p) => ids.has(p.id));
-    setGntContext(passages, firstIdx);
-    setMode('parsed');
-    // Flag any contested/debated readings among the included sentences — but
-    // only for a GENUINE multi-sentence combination (a single checked sentence
-    // opens unchanged, so its own id already matches the normal per-passage
-    // badge; flagging it again here would just duplicate that badge).
-    if (selected.length > 1) {
-      const seenIssueIds = new Set<string>();
-      const multiIssues = selected
-        .flatMap((p) => getIssuesForPassage(p))
-        .filter((i) => (seenIssueIds.has(i.id) ? false : (seenIssueIds.add(i.id), true)));
-      setMultiSentenceContested(multiIssues);
-    } else {
-      setMultiSentenceContested([]);
-    }
-    // On a narrow screen, collapse the picker so the text + diagram get the room.
-    if (typeof window !== 'undefined' && window.matchMedia('(max-width: 820px)').matches) {
-      setLeftCollapsed(true);
-    }
+    openSentences(passages, ids, { corpus: 'gnt', coordinate: source === 'opentext' });
   };
   const openChecked = () => openSelection(checked);
 
