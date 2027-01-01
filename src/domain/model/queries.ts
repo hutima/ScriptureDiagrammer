@@ -173,6 +173,29 @@ export function nodeText(doc: KrDocument, node: SyntaxNode): string {
 }
 
 /**
+ * The connecting word (ὅτι, ἵνα, a substantivizing article …) a relation carries
+ * as its label and a diagram must write beside the dependent — or undefined when
+ * there is nothing to add: no label, a label that only repeats the dependent word,
+ * or one whose word already hangs in the tree as a modifier of its own (the ἐάν
+ * of "ὃς ἐάν"), which would print it twice.
+ */
+export function connectorWord(
+  doc: KrDocument,
+  rel: Pick<Relation, 'dependentId' | 'label' | 'labelNodeId'>,
+): string | undefined {
+  if (!rel.label) return undefined;
+  if (rel.labelNodeId) {
+    const hangsElsewhere = doc.syntax.relations.some(
+      (r) => r.dependentId === rel.labelNodeId && r.type !== 'coordinator',
+    );
+    return hangsElsewhere ? undefined : rel.label;
+  }
+  const node = getNode(doc.syntax, rel.dependentId);
+  const wordless = !node || node.kind === 'clause' || node.implied || nodeText(doc, node) === '';
+  return wordless ? rel.label : undefined;
+}
+
+/**
  * Detects whether a node's tokens are discontinuous in the surface string
  * (non-contiguous indices), which the diagram may want to flag.
  */

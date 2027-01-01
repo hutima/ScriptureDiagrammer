@@ -5,16 +5,17 @@ import { measureText } from '../measure';
 import type { DiagramElement } from '../types';
 import {
   ELISION_MARK,
+  connectorLabel,
   isClauseChild,
   isDiagonalCoordination,
   isDiagonalModifier,
   isInfinitival,
   ppConjunctRels,
   prepObjectId,
-  showLabel,
   wordPos,
   wordTone,
 } from './classify';
+import { coordinatorTexts, withConnectorLabel, type CoordinatorWord } from './coordinators';
 import { blockAscent } from './geometry';
 import { drawDiagonalCoordination, drawDiagonalModifier } from './diagonal';
 import { drawInfinitive, infinitiveMark } from './infinitives';
@@ -53,14 +54,33 @@ export function layoutHead(
   // on a shared stem instead — keeping the diagram narrow and untangled. When
   // this word heads a coordination, its conjunct/coordinator children are drawn
   // by the fork (layoutCoordination), so they are excluded here.
+  // A word coordinated only with CLAUSES has no fork: they stack on its stem, and
+  // the conjunction rides their connector as its label.
+  const joiners = new Map<string, CoordinatorWord>();
+  if (!collapsed && !excludeCoordination) {
+    const clauseConjuncts = childRelations(ctx.doc.syntax, node.id).filter(
+      (r) => r.type === 'conjunct' && !r.label && isClauseChild(ctx, r.dependentId),
+    );
+    const words = coordinatorTexts(ctx, node.id).filter((c) => !seen.has(c.nodeId));
+    clauseConjuncts.slice(Math.max(0, clauseConjuncts.length - words.length)).forEach((r, i) => {
+      joiners.set(r.id, words[i]!);
+      seen.add(words[i]!.nodeId);
+    });
+  }
   const depRels = (collapsed ? [] : childRelations(ctx.doc.syntax, node.id)).filter(
-    // A coordinator word is NEVER a modifier — it is drawn by the coordination
-    // fork/spine (and a coordinator sitting on a CONJUNCT, e.g. the ἀλλά of an
-    // "οὐ … ἀλλά" pair, is hoisted onto the fork bar by layoutCoordination). So it
-    // is always excluded here; otherwise it would be drawn as a stray slant.
+    // A coordinator belongs to the coordination fork/spine that joins with it (one
+    // sitting on a CONJUNCT, e.g. the ἀλλά of an "οὐ … ἀλλά" pair, is hoisted onto
+    // the fork bar), which has marked it `seen`. One that nobody claimed joins
+    // nothing here — the ὡς of "ὡς πρόβατα", an adverbial καί — and hangs beneath
+    // the word like any other slant rather than being lost.
     // Conjuncts are excluded only when this node is itself drawn as a coordination.
-    (r) => r.type !== 'coordinator' && (!excludeCoordination || r.type !== 'conjunct'),
-  );
+    (r) =>
+      !(r.type === 'coordinator' && seen.has(r.dependentId)) &&
+      (!excludeCoordination || r.type !== 'conjunct'),
+  ).map((r) => {
+    const word = joiners.get(r.id);
+    return word ? { ...r, label: word.text, labelNodeId: word.nodeId } : r;
+  });
   // An infinitive phrase hangs as a modifier (empty diagonal + horizontal), not
   // as a stacked clause, so it is grouped with the word-level dependents.
   const allWordRels = depRels.filter(
@@ -126,7 +146,7 @@ export function layoutHead(
   // γῆς, τὰ ὁρατὰ καὶ τὰ ἀόρατα" clash). The modifiers stay directly under their
   // word — it is the appositive that shifts right along the shared baseline.
   const apposLaid = apposRels.map((rel) => {
-    const block = ctx.layoutNode(ctx, rel.dependentId, seen);
+    const block = withConnectorLabel(ctx, rel, ctx.layoutNode(ctx, rel.dependentId, seen));
     const phrasal =
       block.elements.length > 0 &&
       (isClauseChild(ctx, rel.dependentId) ||
@@ -166,6 +186,8 @@ export function layoutHead(
     let footRight = attachX0;
     const objId = prepObjectId(ctx, rel);
     const ppConj = objId ? ppConjunctRels(ctx, rel.dependentId) : [];
+    // An introducing word needs a baseline to stand over (see `drawHanging`).
+    const alongSlant = rel.type !== 'conjunct' && !connectorLabel(ctx, rel);
     if (isInfinitival(ctx, rel.dependentId)) {
       // Infinitive phrase: empty diagonal to its own horizontal baseline.
       const ext = drawInfinitive(ctx, rel, cursor, depTop, seen, elements);
@@ -190,14 +212,14 @@ export function layoutHead(
       cursor = ext.right;
       railRight = Math.max(railRight, cursor);
       belowBottom = Math.max(belowBottom, ext.bottom);
-    } else if (rel.type !== 'conjunct' && isDiagonalCoordination(ctx, rel.dependentId)) {
+    } else if (alongSlant && isDiagonalCoordination(ctx, rel.dependentId)) {
       // Coordinated adjectives/adverbs ("tall and distinguished") as parallel slants.
-      const ext = drawDiagonalCoordination(ctx, rel.dependentId, cursor, elements);
+      const ext = drawDiagonalCoordination(ctx, rel.dependentId, cursor, seen, elements);
       footRight = Math.max(footRight, ext.footRight);
       railRight = Math.max(railRight, cursor);
       belowBottom = Math.max(belowBottom, ext.bottom);
       cursor = ext.right;
-    } else if (rel.type !== 'conjunct' && isDiagonalModifier(ctx, rel.dependentId)) {
+    } else if (alongSlant && isDiagonalModifier(ctx, rel.dependentId)) {
       // Closed-class modifier written ALONG its diagonal; no sub-baseline. It may
       // carry its own qualifier ("very friendly") as a further slant. The
       // run/drop scale to the word so a long possessive (ἡμῶν) hangs clear of
@@ -216,8 +238,9 @@ export function layoutHead(
       const objX = cursor + LAYOUT.diagRun;
       elements.push(...translate(block, objX, oTop));
       elements.push(line(eid(), attachX, 0, objX + block.wordLeft, oTop, 'solid', 'stem', undefined, rel.id));
-      if (rel.label && showLabel(ctx, rel.dependentId)) {
-        elements.push(smallText(eid(), attachX + 4, oTop - 6, rel.label, 'start', rel.id));
+      const label = connectorLabel(ctx, rel);
+      if (label) {
+        elements.push(smallText(eid(), attachX + 4, oTop - 6, label, 'start', rel.id, rel.labelNodeId));
       }
       railRight = Math.max(railRight, attachX);
       belowBottom = Math.max(belowBottom, oTop + block.height);

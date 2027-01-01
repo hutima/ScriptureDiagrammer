@@ -3,7 +3,7 @@ import { measureText, SMALL_FONT } from '../measure';
 import type { DiagramElement, GrammarTone, TextElement } from '../types';
 import type { Block } from './types';
 import { elementRects } from './packing';
-import { eid } from './primitives';
+import { eid, line } from './primitives';
 
 /**
  * PURE GEOMETRY helpers for the Kellogg-Reed engine — slant angles and runs,
@@ -222,6 +222,22 @@ export function spineBarBottom(block: Block): number | null {
     }
   }
   return Number.isFinite(bottom) ? bottom : null;
+}
+
+/**
+ * A block ready to be met at its LEFT edge. A coordination of clauses names its bar
+ * (mid-verb) as its connection point, and its first line may start well inside the
+ * block, past the lead words above it; run that line out to x = 0 so a slant or a
+ * label can reach it there without crossing them. Other blocks come back as is.
+ */
+export function openAtLeft(block: Block): Block {
+  if (block.wordLeft <= 0) return block;
+  const starts = block.elements.flatMap((el) =>
+    el.kind === 'line' && Math.abs(el.y1) <= 0.01 && Math.abs(el.y2) <= 0.01 ? [Math.min(el.x1, el.x2)] : [],
+  );
+  const start = starts.length ? Math.min(...starts) : block.wordLeft;
+  if (start <= 0.5) return block;
+  return { ...block, elements: [...block.elements, line(eid(), 0, 0, start, 0, 'solid', 'baseline')] };
 }
 
 /** Clearance the lead stem keeps from any lead-row content it runs beside —

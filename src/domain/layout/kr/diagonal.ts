@@ -4,8 +4,9 @@ import type { DiagramElement } from '../types';
 import type { SyntaxNode } from '@/domain/schema';
 import { measureText } from '../measure';
 import { wordConjunctRels, wordTone } from './classify';
+import { claimCoordinators } from './coordinators';
 import { DEG, DIAG_TEXT_FRAC, diagLeafGeom, diagonalDepth, diagonalText } from './geometry';
-import { eid, line, smallText } from './primitives';
+import { eid, line, wordsInRow } from './primitives';
 import type { Ctx } from './types';
 
 /**
@@ -59,14 +60,12 @@ export function drawDiagonalCoordination(
   ctx: Ctx,
   nodeId: string,
   attachX: number,
+  seen: Set<string>,
   out: DiagramElement[],
 ): { bottom: number; right: number; footRight: number } {
   const node = getNode(ctx.doc.syntax, nodeId)!;
   const conjunctRels = wordConjunctRels(ctx, nodeId);
-  const coordRel = childRelations(ctx.doc.syntax, nodeId).find((r) => r.type === 'coordinator');
-  const coordText = coordRel
-    ? nodeText(ctx.doc, getNode(ctx.doc.syntax, coordRel.dependentId)!) || ''
-    : '';
+  const coords = claimCoordinators(ctx, nodeId, seen);
   const members = [node, ...conjunctRels.map((r) => getNode(ctx.doc.syntax, r.dependentId)!)];
 
   let bottom = 0;
@@ -83,16 +82,22 @@ export function drawDiagonalCoordination(
     // (μᾶλλον καὶ μᾶλλον, ἔτι μᾶλλον) overlaps the next slant. Keep a small floor.
     cx = Math.max(ext.right + 6, cx + LAYOUT.dependentGap * 1.4);
   }
-  // The dashed coordinator bar bridges the first two parallel slants midway down,
-  // the conjunction (and / καί) riding it between them.
-  if (coordText && starts.length >= 2) {
-    const angle = 57 / DEG;
-    const d = diagLeafGeom('x').drop * 0.5;
-    const dx = d / Math.tan(angle);
-    const x0 = starts[0]! + dx;
-    const x1 = starts[1]! + dx;
+  // A dashed bar bridges the two parallel slants of each join midway down, the
+  // conjunction (and / καί) riding it between them. Fewer conjunctions than joins
+  // take the LAST ones ("A, B and C"), the convention `coordinatorMarks` uses.
+  const d = diagLeafGeom('x').drop * 0.5;
+  const dx = d / Math.tan(57 / DEG);
+  const joins = starts.length - 1;
+  const byJoin = new Map<number, typeof coords>();
+  coords.forEach((c, i) => {
+    const j = Math.max(0, joins - coords.length + i);
+    byJoin.set(j, [...(byJoin.get(j) ?? []), c]);
+  });
+  for (const [j, group] of byJoin) {
+    const x0 = starts[j]! + dx;
+    const x1 = starts[j + 1]! + dx;
     out.push(line(eid(), x0, d, x1, d, 'dashed', 'coordination', node.id));
-    out.push(smallText(eid(), (x0 + x1) / 2, d - 4, coordText, 'middle', coordRel?.id));
+    out.push(...wordsInRow(group, (x0 + x1) / 2, d - 4));
   }
   // The rightmost x where a parallel slant meets the baseline (y = 0); the members
   // fan rightward from `attachX`, so a caller must extend its baseline this far or

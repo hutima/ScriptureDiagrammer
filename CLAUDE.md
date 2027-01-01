@@ -224,10 +224,18 @@ cannot see tokens or word order — structure is fully decided by layout.
 | Predicate nominative/adjective | line slanting back toward the verb |
 | Modifier (adjective, adverb, article, genitive) | solid slant beneath the head |
 | Prepositional phrase | stem beneath the head; object on its own baseline below |
+| Modifier of a whole prepositional phrase (τοὺς ἐν Βηθλεέμ) | hangs from a short horizontal shelf off the preposition's slant; an appositive's stem carries "=" |
 | Subordinate / relative clause | dotted stem to a fully laid-out sub-baseline |
 | Coordination | coordinator node joining `conjunct`s |
 | Implied / elided element | muted italic label (e.g. `(he)`), drawn but greyed |
-| Connector label | small italic text; suppressed when it would merely repeat the dependent word |
+| Connector label | small italic text; suppressed when it would merely repeat the dependent word. Rides the connector or pedestal riser; where there is none free (a preposition's slant, an infinitive's diagonal, a fork arm) it stands over the clause's left end on a dotted stem |
+
+**Every word must be drawn, once**, in Kellogg-Reed and Phrase/Block
+(`tests/layout.word-coverage*.test.ts`; `npm run undrawn -- <Lowfat XML file or
+folder>` checks any other book and groups losses by cause). Rules that keep it so:
+a layout that may give up and fall back must measure on a COPY of `seen`; a fork
+or bar that draws a coordinator claims it (`claimCoordinators`), and an unclaimed
+one hangs beneath its head; a slot that places a clause writes its connector label.
 
 Layout hints (`offsetX`/`offsetY`/`collapsed`/`slantAngle`) adjust the picture
 only — they never change the syntax model.
