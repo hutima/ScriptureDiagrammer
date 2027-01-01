@@ -1,4 +1,5 @@
 import type { KrDocument, Morphology, PartOfSpeech } from '@/domain/schema';
+import { placeGlosses } from './hebrewGlosses';
 import type { HebrewLinkWord } from './lxxHebrewLinks';
 import { MorphologySchema, SCHEMA_VERSION } from '@/domain/schema';
 import {
@@ -162,12 +163,42 @@ export interface MaculaHebrewDocOptions {
   sourceId?: string;
 }
 
+/**
+ * Put each English word at the part of the written word that it translates, in the
+ * parsed file itself, so the documents and the source hierarchy agree. The parts of
+ * one written word share a `ref`; the file has them in tree order, the ids in text order.
+ */
+function placeChapterGlosses(dom: Document): void {
+  const written = new Map<string, Element[]>();
+  for (const w of Array.from(dom.getElementsByTagName('w'))) {
+    const ref = w.getAttribute('ref');
+    if (!ref || !heIdOf(w)) continue;
+    const parts = written.get(ref);
+    if (parts) parts.push(w);
+    else written.set(ref, [w]);
+  }
+  for (const parts of written.values()) {
+    parts.sort((a, b) => (heIdOf(a)! < heIdOf(b)! ? -1 : 1));
+    placeGlosses(parts.map((w) => ({
+      kind: w.getAttribute('class') ?? '',
+      type: w.getAttribute('type') ?? undefined,
+      strong: w.getAttribute('strongnumberx') ?? undefined,
+      gloss: w.getAttribute('gloss') ?? '',
+      english: w.getAttribute('english') ?? undefined,
+    }))).forEach((gloss, i) => {
+      if (gloss) parts[i]!.setAttribute('gloss', gloss);
+      else if (parts[i]!.hasAttribute('gloss')) parts[i]!.setAttribute('gloss', '');
+    });
+  }
+}
+
 /** Convert every `<sentence>` in a macula-hebrew chapter into a document. */
 export function maculaHebrewToDocuments(
   xml: string,
   opts: MaculaHebrewDocOptions = {},
 ): KrDocument[] {
   const dom = parseXml(xml);
+  placeChapterGlosses(dom);
   const chapterId = dom.querySelector('chapter')?.getAttribute('id') ?? ''; // "GEN 1"
   const [code = '', chapterNum = ''] = chapterId.split(/\s+/);
   const book = opts.book ?? code ?? 'WLC';
