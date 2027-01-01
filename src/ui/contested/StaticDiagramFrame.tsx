@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { forwardRef, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { KrDocument, AlternateDiff } from '@/domain/schema';
 import { layoutForMode, type DiagramMode } from '@/domain/layout';
 import { measureText, BASE_FONT, SMALL_FONT } from '@/domain/layout/measure';
@@ -53,25 +53,29 @@ export const StaticDiagramFrame = forwardRef<
      */
     zoomable?: boolean;
     /**
-     * Optional word-tap callback (guided-mode stacked secondary diagram): a
+     * Optional word-tap callback (guided-mode stacked secondary diagram, the
+     * two source-comparison panes): a
      * tap/click on a word (a real click, not a drag — gated by a small
      * movement threshold measured against the pointer-down position, same
      * idea as the primary canvas's `moved` guard) invokes this with the
-     * word's node id. Undefined by default, so every OTHER consumer
-     * (contested comparison, edit preview, source compare) is unaffected —
-     * this frame stays generic; the caller decides what a tap means.
+     * word's node id and which half of the frame it was in. Undefined by
+     * default, so every OTHER consumer (contested comparison, edit preview) is
+     * unaffected — this frame stays generic; the caller decides what a tap means.
      */
-    onWordTap?: (nodeId: string) => void;
+    onWordTap?: (nodeId: string, half: 'left' | 'right') => void;
+    /** The word drawn as selected. */
+    selectedNodeId?: string;
+    /** Content laid over the frame, outside its scrolling (a detail card). */
+    children?: ReactNode;
   }
 >(function StaticDiagramFrame(
-  { doc, mode, diff = null, title, onScrollSync, highlightFills, rtl, zoomable = false, onWordTap },
+  { doc, mode, diff = null, title, onScrollSync, highlightFills, rtl, zoomable = false, onWordTap, selectedNodeId, children },
   ref,
 ) {
   const layout = useMemo(
     () => layoutForMode(mode, doc, doc.layoutHints, { rtl }),
     [doc, mode, rtl],
   );
-  const greek = doc.language === 'grc';
   const hebrew = doc.language === 'hbo';
   const nodeFills = highlightFills?.nodeFills;
   const relationFills = highlightFills?.relationFills;
@@ -148,13 +152,16 @@ export const StaticDiagramFrame = forwardRef<
   // Tap-vs-drag: track the pointer-down position for EVERY pointer type (not
   // just mouse) and require it stay within a small threshold before treating a
   // pointerup as a tap — the same idea as the primary canvas's `moved` guard.
-  const tapStart = useRef<{ x: number; y: number } | null>(null);
+  // The word is taken from the pointer-DOWN target: capturing a mouse pointer
+  // retargets its pointerup to the scroll container, which is never a word.
+  const tapStart = useRef<{ x: number; y: number; nodeId?: string } | null>(null);
   const movedRef = useRef(false);
   const TAP_MOVE_THRESHOLD = 6;
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
     const el = e.currentTarget;
-    tapStart.current = { x: e.clientX, y: e.clientY };
+    const word = (e.target as Element | null)?.closest?.('[data-node-id]');
+    tapStart.current = { x: e.clientX, y: e.clientY, nodeId: word?.getAttribute('data-node-id') ?? undefined };
     movedRef.current = false;
     if (e.pointerType === 'mouse') {
       drag.current = { x: e.clientX, y: e.clientY, sl: el.scrollLeft, st: el.scrollTop };
@@ -175,10 +182,9 @@ export const StaticDiagramFrame = forwardRef<
   const endDrag = (e: React.PointerEvent<HTMLDivElement>) => {
     if (drag.current) e.currentTarget.releasePointerCapture?.(e.pointerId);
     drag.current = null;
-    if (onWordTap && tapStart.current && !movedRef.current) {
-      const target = e.target as Element | null;
-      const nodeId = target?.closest?.('[data-node-id]')?.getAttribute('data-node-id');
-      if (nodeId) onWordTap(nodeId);
+    if (onWordTap && tapStart.current?.nodeId && !movedRef.current) {
+      const box = e.currentTarget.getBoundingClientRect();
+      onWordTap(tapStart.current.nodeId, e.clientX < box.left + box.width / 2 ? 'left' : 'right');
     }
     tapStart.current = null;
   };
@@ -192,7 +198,7 @@ export const StaticDiagramFrame = forwardRef<
     <div className="vc-frame">
       {title && <div className="vc-frame-head">{title}</div>}
       <div
-        className="vc-frame-scroll"
+        className={`vc-frame-scroll${onWordTap ? ' vc-tappable' : ''}`}
         ref={setRefs}
         onScroll={onScrollSync}
         onPointerDown={onPointerDown}
@@ -294,6 +300,16 @@ export const StaticDiagramFrame = forwardRef<
               // whole group (glyph + any highlight rect) so a tap anywhere on the
               // word — not just the exact text glyph — resolves to its node.
               <g key={el.id} data-node-id={el.nodeId}>
+                {el.nodeId && el.nodeId === selectedNodeId && !el.rotate && (
+                  <rect
+                    className="vc-selected-rect"
+                    x={bx - 3}
+                    y={el.y - size * 0.72 - 2}
+                    width={w + 6}
+                    height={size * 0.95 + 4}
+                    rx={3}
+                  />
+                )}
                 {hlFill && (
                   <rect
                     x={bx - 3}
@@ -319,7 +335,7 @@ export const StaticDiagramFrame = forwardRef<
                     below); a rotated word lies ALONG its own slant, where a halo
                     would erase the line under its tails, so it never gets one. */}
                 <text
-                  className={`kr-text${greek ? '' : ''}`}
+                  className={`kr-text${el.nodeId && el.nodeId === selectedNodeId ? ' selected' : ''}`}
                   x={el.x}
                   y={el.y}
                   textAnchor={el.anchor}
@@ -380,6 +396,7 @@ export const StaticDiagramFrame = forwardRef<
           })()}
         </svg>
       </div>
+      {children}
     </div>
   );
 });

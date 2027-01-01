@@ -243,6 +243,14 @@ function saveDiagramMode(value: DiagramMode): void {
   }
 }
 
+/** A text whose split view is its Hebrew/Septuagint counterpart, not a second parse. */
+const isPairedText = (doc: KrDocument): boolean =>
+  doc.language === 'hbo' || sourceOfDoc(doc) === 'swete-lxx-lowfat';
+
+/** Entering the alternate parses turns the Hebrew/Septuagint split off for good. */
+const withoutPairedSplit = (s: EditorState): Partial<EditorState> =>
+  s.sourceCompare.on && isPairedText(s.doc) ? { sourceCompare: { ...s.sourceCompare, on: false } } : {};
+
 const FLIP_DIAGRAM_KEY = 'kr:flipDiagram';
 function loadFlipDiagram(): boolean {
   if (typeof localStorage === 'undefined') return false;
@@ -1569,6 +1577,11 @@ export const useEditorStore = create<EditorStore>((set, get) => {
             ? 'macula-greek-nestle1904-lowfat'
             : 'opentext'
           : cur.source;
+      // The Septuagint/Hebrew split and the alternate parses are one or the other.
+      if (next && isPairedText(get().doc)) {
+        get().returnToBaseReading();
+        get().closeContestedPanel();
+      }
       set({ sourceCompare: { on: next, source } });
     },
     setCompareSource: (id) => set({ sourceCompare: { ...get().sourceCompare, source: id } }),
@@ -1651,6 +1664,7 @@ export const useEditorStore = create<EditorStore>((set, get) => {
       set((s) => {
         const selectedId = issueId ?? s.contested.selectedContestedIssueId;
         return {
+          ...withoutPairedSplit(s),
           contestedBaseDoc: contestedBaseFor(selectedId),
           contested: {
             ...s.contested,
@@ -1680,6 +1694,7 @@ export const useEditorStore = create<EditorStore>((set, get) => {
 
     selectContestedIssue: (issueId) =>
       set((s) => ({
+        ...(issueId ? withoutPairedSplit(s) : {}),
         previewDoc: null,
         contestedBaseDoc: contestedBaseFor(issueId),
         contested: {
@@ -1699,6 +1714,7 @@ export const useEditorStore = create<EditorStore>((set, get) => {
       const base = merged ?? get().baseDoc ?? get().doc;
       const previewDoc = reading ? applyAlternateReadingPreview(base, reading) : null;
       set((s) => ({
+        ...(reading ? withoutPairedSplit(s) : {}),
         previewDoc,
         contestedBaseDoc: merged ?? s.contestedBaseDoc,
         contested: {
@@ -1737,6 +1753,7 @@ export const useEditorStore = create<EditorStore>((set, get) => {
       const base = merged ?? s.baseDoc ?? s.doc;
       const previewDoc = reading ? applyAlternateReadingPreview(base, reading) : s.previewDoc;
       set((st) => ({
+        ...(previewDoc ? withoutPairedSplit(st) : {}),
         previewDoc,
         contested: {
           ...st.contested,

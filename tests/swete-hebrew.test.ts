@@ -111,6 +111,17 @@ describe('loadHebrewSwete', () => {
     expect((await loadHebrewSwete(hebrewPassage('51:1'))).reference).toBe('Psalms 50:1–3');
   });
 
+  it('keeps every sentence of a verse', async () => {
+    stubPsalms();
+    const fetchPsalms = globalThis.fetch;
+    const twice = { ...psalms, sentences: [...psalms.sentences, [99, [0], '(0 1)', '10:1']] };
+    vi.stubGlobal('fetch', async (url: string) =>
+      url.includes('027.json') ? new Response(JSON.stringify(twice)) : fetchPsalms(url));
+    vi.resetModules();
+    const fresh = await import('@/io/sweteHebrew');
+    expect((await fresh.loadHebrewSwete(hebrewPassage('11:1'))).doc?.tokens).toHaveLength(2);
+  });
+
   it('returns every verse to where the other direction started', async () => {
     stubPsalms();
     for (const ref of greek) {

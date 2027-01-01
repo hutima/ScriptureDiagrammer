@@ -42,6 +42,7 @@ import {
   useContestedAffectedNodes,
 } from '@/ui/contested';
 import { SourceCompareView } from './SourceCompareView';
+import { StrongsRow, WordDetailCard, type WordSummary } from './WordDetailCard';
 import { hebrewVerses } from '@/io/sweteHebrew';
 import { DiagramGuideModal } from './DiagramGuideModal';
 import { useViewport } from '@/ui/responsive';
@@ -68,7 +69,6 @@ export function DiagramCanvas() {
   const appMode = useEditorStore((s) => s.appMode);
   const selection = useEditorStore((s) => s.selection);
   const select = useEditorStore((s) => s.select);
-  const setSearchPrefill = useEditorStore((s) => s.setSearchPrefill);
   const linking = useEditorStore((s) => s.linking);
   const relinkTo = useEditorStore((s) => s.relinkTo);
   const cancelRelink = useEditorStore((s) => s.cancelRelink);
@@ -766,60 +766,12 @@ export function DiagramCanvas() {
       </div>
     ) : null;
 
-  // Only the two Greek/Hebrew corpora are searchable, so an English custom doc
-  // gets no lemma-search link.
-  const searchLang = doc.language === 'grc' || doc.language === 'hbo' ? doc.language : undefined;
-
-  // A word's Strong's number, shown in the detail popover as a one-tap
-  // whole-corpus lemma search (drops the lemma into the Search tab). Falls back to
-  // "Find <lemma> everywhere" when the token carries a lemma but no Strong's.
-  const strongsRow = (summary: NonNullable<ReturnType<typeof describeFunction>>) => {
-    if (!searchLang || !summary.lemma) return null;
-    const { strong, lemma } = summary;
-    const lxx = sourceOfDoc(doc) === 'swete-lxx-lowfat';
-    const link = (label: string, where: string, corpus?: 'lxx') => (
-      <button
-        type="button"
-        className="kr-reveal-link"
-        onClick={() => setSearchPrefill({ text: lemma, language: searchLang, corpus })}
-        title={`Search ${where} for “${lemma}” (fills the Search tab; then hit search)`}
-      >
-        {label}
-      </button>
-    );
-    const main = strong ? `${searchLang === 'grc' ? 'G' : 'H'}${strong}` : `Find “${lemma}”${lxx ? '' : ' everywhere'}`;
-    return (
-      <div className="kr-reveal-strongs">
-        {strong && <>Strong’s </>}
-        {lxx ? (
-          <>{link(`${main} · find in the Septuagint`, 'the Septuagint', 'lxx')} · {link('New Testament', 'the New Testament')}</>
-        ) : link(main, 'every book')}
-      </div>
-    );
-  };
-
   // The fixed detail card shared by the HTML modes and the SVG "undrawn word"
   // fallback (a word with no geometry to anchor a positioned popover to).
-  const detailCard = (summary: NonNullable<ReturnType<typeof describeFunction>>) => (
-    <div className="kr-reveal html-reveal" role="status">
-      <button className="kr-reveal-close" title="Close (Esc)" aria-label="Close" onClick={() => select({})}>
-        ✕
-      </button>
-      <div className="kr-reveal-word">
-        {summary.word}
-        {summary.lemma && summary.lemma !== summary.word && (
-          <span className="kr-reveal-lemma"> · {summary.lemma}</span>
-        )}
-        {summary.gloss && <span className="kr-reveal-gloss"> · {summary.gloss}</span>}
-      </div>
-      {summary.translit && <div className="kr-reveal-translit">{summary.translit}</div>}
-      <div className="kr-reveal-role">{summary.role}</div>
-      <div className="kr-reveal-detail">{summary.detail}</div>
-      {summary.grammar && <div className="kr-reveal-grammar">{summary.grammar}</div>}
-      {summary.analysis && <div className="kr-reveal-analysis">Analysis: {summary.analysis}</div>}
-      {strongsRow(summary)}
+  const detailCard = (summary: WordSummary) => (
+    <WordDetailCard doc={doc} summary={summary} onClose={() => select({})}>
       {sermonHighlight}
-    </div>
+    </WordDetailCard>
   );
 
   // ---- glossary popover (tap a label, e.g. "agr") ------------------------
@@ -1634,7 +1586,7 @@ export function DiagramCanvas() {
             {reveal.summary.analysis && (
               <div className="kr-reveal-analysis">Analysis: {reveal.summary.analysis}</div>
             )}
-            {strongsRow(reveal.summary)}
+            <StrongsRow doc={doc} summary={reveal.summary} />
             {sermonHighlight}
           </div>
         )}
