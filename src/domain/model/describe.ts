@@ -1,5 +1,6 @@
 import type { KrDocument, Morphology, Provenance, SyntacticRole } from '@/domain/schema';
 import { getNode, nodeText, parentRelations, tidyGloss } from './queries';
+import { strongEntryOf } from './strongNumbers';
 import { transliterationOf } from './transliterate';
 
 /**
@@ -152,7 +153,8 @@ export function describeFunction(doc: KrDocument, nodeId: string): FunctionSumma
       ? `${tidyGloss(tok.gloss)}${tok.morphology?.extra?.provisional ? ' (provisional)' : ''}`
       : undefined,
     translit: tok ? transliterationOf(tok) : undefined,
-    strong: tok?.morphology?.extra?.strong,
+    // The article, prefixes and endings of Hebrew words have no dictionary entry.
+    strong: tok && strongEntryOf(tok) ? tok.morphology?.extra?.strong : undefined,
     lemma: tok ? tok.lemma?.trim() || tok.surface.trim() : undefined,
   };
 }

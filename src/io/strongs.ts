@@ -1,4 +1,4 @@
-import { askedAramaicStrong, foldAccents } from '@/domain/model';
+import { askedLetteredStrong, foldAccents } from '@/domain/model';
 import aramaicGlosses from '@/data/aramaicGlosses.json';
 
 /**
@@ -82,8 +82,8 @@ export function searchStrongs(
 ): StrongsEntry[] {
   const q = query.trim();
   if (!q) return [];
-  const aramaic = entries[0]?.language === 'hbo' ? askedAramaicStrong(q) : undefined;
-  if (aramaic) return entries.filter((e) => e.strong === aramaic);
+  const lettered = entries[0]?.language === 'hbo' ? askedLetteredStrong(q) : undefined;
+  if (lettered !== undefined) return entries.filter((e) => e.strong === lettered);
   const digits = q.replace(/^[gh]/i, '').replace(/^0+(?=\d)/, '');
   const numeric = /^\d+$/.test(digits);
   const needle = foldAccents(q);

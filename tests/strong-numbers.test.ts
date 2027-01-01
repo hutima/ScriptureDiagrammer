@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import glosses from '@/data/aramaicGlosses.json';
 import numbers from '@/data/aramaicStrongs.json';
-import { askedAramaicStrong, isAramaicStrong, matchToken, strongLabel } from '@/domain/model';
-import type { Token } from '@/domain/schema';
+import { askedAramaicStrong, askedLetteredStrong, describeFunction, isAramaicStrong, matchToken, strongEntryOf, strongLabel } from '@/domain/model';
+import type { KrDocument, PartOfSpeech, Token } from '@/domain/schema';
 import { loadStrongs, searchStrongs, type StrongsEntry } from '@/io/strongs';
 
 const file = readFileSync('public/lexicon/strongs-hebrew.json', 'utf8');
@@ -45,6 +45,36 @@ describe('searching by number', () => {
     expect(matchToken(token('1799a'), { text: '1799(A)' })).toBe(true);
     expect(matchToken(token('2967b'), { text: '2967(A)' })).toBe(false);
     expect(['H1(A)', 'H1254a', 'G2(A)', 'H2', 'aba'].map(askedAramaicStrong)).toEqual(Array(5).fill(undefined));
+  });
+});
+
+describe('numbers of grammatical parts', () => {
+  const word = (strong: string, pos: PartOfSpeech) => ({ ...token(strong), pos }) as Token;
+
+  it.each([
+    ['0001b', 'article', ''], ['2050b', 'conjunction', ''], ['0871b', 'preposition', ''], ['1886c', 'unknown', ''],
+    ['4445a', 'pronoun', ''], ['4445a', 'noun', '4445'], ['3820b', 'propernoun', ''], ['1254a', 'verb', '1254'],
+    ['0859a', 'pronoun', '859'], ['1931b', 'pronoun', '1932'], ['0870a', 'preposition', '870'], ['0001', 'noun', '1'],
+  ] as const)('%s (%s) has the entry "%s"', (strong, pos, entry) => expect(strongEntryOf(word(strong, pos))).toBe(entry));
+
+  it('are not found as the word of the same number', () => {
+    const [father, article] = [word('0001', 'noun'), word('0001b', 'article')];
+    expect([father, article].map((t) => matchToken(t, { text: 'H1' }))).toEqual([true, false]);
+    expect([father, article].map((t) => matchToken(t, { text: 'H1b' }))).toEqual([false, true]);
+    expect([word('1254a', 'verb'), word('1254b', 'verb')].map((t) => matchToken(t, { text: 'H1254a' }))).toEqual([true, false]);
+  });
+
+  it('open no entry, and a word with a letter opens its own', () => {
+    const found = (text: string) => searchStrongs(entries, text).map(({ strong }) => strong);
+    expect([found('H1254a'), found('H1b'), found('H1931b')]).toEqual([['1254'], [], ['1932']]);
+    expect(['H1254a', 'H1b', 'H1254'].map(askedLetteredStrong)).toEqual(['1254', '', undefined]);
+  });
+
+  it('have no number in the word details', () => {
+    const strongOf = (t: Token) => describeFunction({
+      tokens: [t], relations: [], syntax: { nodes: [{ id: 'n', kind: 'word', tokenIds: ['t'] }], relations: [] },
+    } as unknown as KrDocument, 'n')?.strong;
+    expect([strongOf(word('0001', 'noun')), strongOf(word('0001b', 'article'))]).toEqual(['0001', undefined]);
   });
 });
 
