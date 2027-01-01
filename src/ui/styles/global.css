@@ -2543,7 +2543,7 @@ button.mc-code.glossed:hover {
 .preview-pill-variant { color: var(--danger); font-weight: 600; }
 .preview-pill .mini { margin-left: auto; }
 
-/* ---- Side-by-side comparison ---- */
+/* ---- Stacked comparison (one pane above the other: diagrams run sideways) ---- */
 .variant-compare { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .variant-compare-bar {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
@@ -2551,11 +2551,11 @@ button.mc-code.glossed:hover {
 }
 .vc-compare-title { font-size: 13px; color: var(--ink-soft); }
 .vc-compare-actions { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-/* `grid-template-rows: minmax(0,1fr)` is essential: without a bounded row the
+/* The `minmax(0,1fr)` rows are essential: without bounded rows the
    frames grow to content height and the scroll container never overflows
    vertically (you could only scroll horizontally). */
 .variant-compare-frames {
-  display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr);
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr));
   gap: 1px; flex: 1; min-height: 0; background: var(--line);
 }
 .vc-frame { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--paper); }
@@ -2620,7 +2620,6 @@ button.mc-code.glossed:hover {
 
 @media (max-width: 767px) {
   .contested-drawer { width: 100%; }
-  .variant-compare-frames { grid-template-columns: 1fr; }
 }
 
 /* ---- Responsive helpers ---- */

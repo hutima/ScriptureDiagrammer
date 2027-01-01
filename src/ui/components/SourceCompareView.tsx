@@ -16,9 +16,10 @@ import { StaticDiagramFrame } from '@/ui/contested/StaticDiagramFrame';
 import { useLinkedDiagramView } from '@/ui/contested/useLinkedDiagramView';
 
 /**
- * Desktop side-by-side comparison of TWO syntax SOURCES for the current passage:
- * the source the passage is open from on the left, a second selectable source on
- * the right, in the SAME diagram mode with linked scrolling. The right pane's
+ * Desktop comparison of TWO syntax SOURCES for the current passage: the source
+ * the passage is open from on top, a second selectable source below it, in the
+ * SAME diagram mode with linked scrolling. ("left"/"right" in the names here and
+ * in `useLinkedDiagramView` are the first and second pane.) The lower pane's
  * parse is loaded on demand (and aligned, for OpenText) and re-loads when the
  * passage or the chosen secondary source changes. A Septuagint passage is
  * paired with the Hebrew of the same verses instead (`loadSweteHebrew`), and a
@@ -130,12 +131,12 @@ export function SourceCompareView() {
         )}
         {!paired && (
           <label className="field inline">
-            <span>Right pane</span>
+            <span>Lower pane</span>
             <select value={secondary} onChange={(e) => setCompareSource(e.target.value as SyntaxSourceId)}>
               {SYNTAX_SOURCES.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.label}
-                  {s.id === primary ? ' (same as left)' : ''}
+                  {s.id === primary ? ' (same as upper)' : ''}
                 </option>
               ))}
             </select>

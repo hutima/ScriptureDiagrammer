@@ -8,14 +8,14 @@ import { DifferenceLegend } from './DifferenceLegend';
 import { useLinkedDiagramView } from './useLinkedDiagramView';
 
 /**
- * Desktop side-by-side comparison: the base 1904/WLC parse on the left, the
- * selected alternate on the right, in the SAME diagram mode, with linked
+ * Desktop comparison: the base 1904/WLC parse on top, the
+ * selected alternate below it, in the SAME diagram mode, with linked
  * scrolling and subtle difference highlighting. Only the changed elements are
  * outlined — never the whole passage.
  */
 export function VariantComparisonView() {
   // Cross-boundary issues compare the COMBINED base (both spanned sentences) on
-  // the left against the merged-and-re-attached overlay on the right.
+  // top against the merged-and-re-attached overlay below.
   const baseDoc = useEditorStore((s) => s.contestedBaseDoc ?? s.baseDoc ?? s.doc);
   const previewDoc = useEditorStore((s) => s.previewDoc);
   const diagramMode = useEditorStore((s) => s.diagramMode);

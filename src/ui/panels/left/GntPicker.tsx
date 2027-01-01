@@ -93,7 +93,7 @@ export function GntPicker() {
   const [source, setSource] = useState<Source>(() => pickerSource(doc));
   // Default to John — the bundled SBLGNT starter book (and walkthrough passage).
   const [bookNum, setBookNum] = useState(currentBook?.num ?? 4);
-  // Desktop-only two-source side-by-side comparison.
+  // Desktop-only two-source comparison.
   const vp = useViewport();
   const compareOn = useEditorStore((s) => s.sourceCompare.on);
   const compareSource = useEditorStore((s) => s.sourceCompare.source);
@@ -365,7 +365,7 @@ export function GntPicker() {
         </p>
       )}
 
-      {/* Desktop: compare two syntax sources for the open passage side by side. */}
+      {/* Desktop: compare two syntax sources for the open passage. */}
       {vp.isDesktop && (
         <div className="field-group">
           <label className="checkbox-row">

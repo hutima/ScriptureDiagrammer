@@ -8,9 +8,9 @@ import { useLinkedDiagramView } from '@/ui/contested/useLinkedDiagramView';
 
 /**
  * Edit-mode BEFORE / AFTER comparison: the original parse (the gold-standard
- * base) on the left, the user's current edits on the right, in the same diagram
+ * base) on top, the user's current edits below it, in the same diagram
  * mode with linked scrolling and the changed elements outlined. Reuses the
- * contested side-by-side frames; only the source documents differ (base vs the
+ * contested comparison frames; only the source documents differ (base vs the
  * live edited doc instead of base vs a saved alternate).
  */
 export function EditCompareView() {
