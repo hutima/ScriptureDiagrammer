@@ -100,7 +100,8 @@ export function AboutModal({ onClose }: { onClose: () => void }) {
               <a href="https://github.com/Clear-Bible/macula-hebrew" target="_blank" rel="noopener noreferrer">
                 macula‑hebrew
               </a>{' '}
-              (CC BY 4.0).
+              (CC BY 4.0). The glosses are modified: each English word stands at the part of the Hebrew
+              or Aramaic word it translates.
             </li>
             <li>
               <strong>Septuagint (experimental)</strong> — H. B. Swete’s Greek text from First1KGreek
@@ -137,7 +138,12 @@ export function AboutModal({ onClose }: { onClose: () => void }) {
               <a href="https://github.com/openscriptures/strongs" target="_blank" rel="noopener noreferrer">
                 Open Scriptures
               </a>{' '}
-              (CC BY‑SA), used for the add‑a‑word Greek/Hebrew lemma search.
+              (CC BY‑SA), used for the add‑a‑word Greek/Hebrew lemma search. Aramaic entries are
+              marked (A) after the{' '}
+              <a href="https://github.com/openscriptures/HebrewLexicon" target="_blank" rel="noopener noreferrer">
+                Open Scriptures Hebrew lexicon
+              </a>{' '}
+              (CC BY 4.0). 99 of them have a short meaning made for GNT Reader.
             </li>
             <li>
               <strong>Polytonic Greek fonts</strong> — Gentium Plus, Cardo, New Athena Unicode, and

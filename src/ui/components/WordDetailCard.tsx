@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useEditorStore } from '@/state';
-import type { describeFunction } from '@/domain/model';
+import { strongLabel, type describeFunction } from '@/domain/model';
 import type { KrDocument } from '@/domain/schema';
 import { sourceOfDoc } from '@/io/sources';
 
@@ -29,7 +29,7 @@ export function StrongsRow({ doc, summary }: { doc: KrDocument; summary: WordSum
       {label}
     </button>
   );
-  const main = strong ? `${searchLang === 'grc' ? 'G' : 'H'}${strong}` : `Find “${lemma}”${lxx ? '' : ' everywhere'}`;
+  const main = strong ? strongLabel(searchLang, strong) : `Find “${lemma}”${lxx ? '' : ' everywhere'}`;
   return (
     <div className="kr-reveal-strongs">
       {strong && <>Strong’s </>}

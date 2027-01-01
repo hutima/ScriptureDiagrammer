@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useEditorStore } from '@/state';
 import { sourceOfDoc } from '@/io/sources';
-import { getNode, getRelation, nodeText } from '@/domain/model';
+import { getNode, getRelation, nodeText, strongLabel } from '@/domain/model';
 import { CLAUSE_TYPE_OPTIONS, MORPH_FIELDS, POS_OPTIONS, ROLE_OPTIONS } from '@/ui/options';
 import type { Morphology, SyntacticRole, Token } from '@/domain/schema';
 
@@ -351,7 +351,7 @@ function TokenInspector({
             onClick={() => onSearchLemma(lemma)}
             title={`Search every book for “${lemma}” (fills the Search tab; then hit search)`}
           >
-            {strong ? `${grc ? 'G' : 'H'}${strong}` : `Find “${lemma}” everywhere`}
+            {strong ? strongLabel(grc ? 'grc' : 'hbo', strong) : `Find “${lemma}” everywhere`}
           </button>
         </p>
       )}

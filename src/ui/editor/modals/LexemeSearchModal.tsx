@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useEditorStore } from '@/state';
-import { getNode } from '@/domain/model';
+import { getNode, strongLabel } from '@/domain/model';
 import { Modal } from '@/ui/components/common/Modal';
 import type { KrDocument, Language, Token } from '@/domain/schema';
 import { loadStrongs, searchStrongs, type StrongsEntry } from '@/io/strongs';
@@ -190,7 +190,7 @@ export function LexemeSearchModal({ nodeId, onClose }: { nodeId: string; onClose
                 <p className="lex-picked">
                   Using{' '}
                   <span className={scriptClass}>{picked.lemma}</span>
-                  {` · ${greek ? 'G' : 'H'}${picked.strong}`}
+                  {` · ${strongLabel(picked.language, picked.strong)}`}
                   <button type="button" className="lex-clear" onClick={clearPick} aria-label="Detach Strong's">
                     ✕
                   </button>
@@ -212,7 +212,7 @@ export function LexemeSearchModal({ nodeId, onClose }: { nodeId: string; onClose
                       <button className="lex-hit" onClick={() => choose(e)}>
                         <span className={`lex-lemma${greek ? ' greek' : ''}`}>{e.lemma}</span>
                         {e.gloss && <span className="lex-gloss"> · {e.gloss}</span>}
-                        <span className="lex-strong">{greek ? 'G' : 'H'}{e.strong}</span>
+                        <span className="lex-strong">{strongLabel(e.language, e.strong)}</span>
                       </button>
                     </li>
                   ))}

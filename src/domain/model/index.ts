@@ -9,6 +9,7 @@ export * from './flatten-correlatives';
 export * from './describe';
 export * from './glossary';
 export * from './forms';
+export * from './strongNumbers';
 export * from './search';
 export * from './impute';
 export * from './outline';

@@ -1,4 +1,5 @@
-import { foldAccents } from '@/domain/model';
+import { askedAramaicStrong, foldAccents } from '@/domain/model';
+import aramaicGlosses from '@/data/aramaicGlosses.json';
 
 /**
  * Strong's lexicon — the WHOLE Greek (5,523) and Hebrew (8,674) dictionaries, so a
@@ -34,6 +35,9 @@ interface RawEntry {
   k?: string;
 }
 
+/** Meanings by GNT Reader for Aramaic entries where Strong's has none, or one that misleads. */
+const EDITORIAL: Readonly<Partial<Record<string, string>>> = aramaicGlosses;
+
 const cache = new Map<'grc' | 'hbo', StrongsEntry[]>();
 
 function lexiconBase(): string {
@@ -56,7 +60,7 @@ export async function loadStrongs(language: 'grc' | 'hbo'): Promise<StrongsEntry
     language,
     lemma: v.l,
     translit: v.t,
-    gloss: v.g,
+    gloss: (language === 'hbo' ? EDITORIAL[strong] : undefined) ?? v.g,
     kjv: v.k,
   }));
   cache.set(language, entries);
@@ -78,7 +82,9 @@ export function searchStrongs(
 ): StrongsEntry[] {
   const q = query.trim();
   if (!q) return [];
-  const digits = q.replace(/^[gh]/i, '');
+  const aramaic = entries[0]?.language === 'hbo' ? askedAramaicStrong(q) : undefined;
+  if (aramaic) return entries.filter((e) => e.strong === aramaic);
+  const digits = q.replace(/^[gh]/i, '').replace(/^0+(?=\d)/, '');
   const numeric = /^\d+$/.test(digits);
   const needle = foldAccents(q);
   const scored: { e: StrongsEntry; s: number }[] = [];
