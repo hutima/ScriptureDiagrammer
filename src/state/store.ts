@@ -106,6 +106,7 @@ import type {
   AlternateDisplayMode,
   AppMode,
   BasicEditTool,
+  ComparePaneLayout,
   Corpus,
   EditorState,
   EditTier,
@@ -265,6 +266,25 @@ function saveFlipDiagram(value: boolean): void {
   try {
     if (value) localStorage.setItem(FLIP_DIAGRAM_KEY, '1');
     else localStorage.removeItem(FLIP_DIAGRAM_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+const COMPARE_PANES_KEY = 'kr:comparePanes';
+function loadComparePaneLayout(): ComparePaneLayout {
+  if (typeof localStorage === 'undefined') return 'stacked';
+  try {
+    return localStorage.getItem(COMPARE_PANES_KEY) === 'side-by-side' ? 'side-by-side' : 'stacked';
+  } catch {
+    return 'stacked';
+  }
+}
+function saveComparePaneLayout(value: ComparePaneLayout): void {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    if (value === 'side-by-side') localStorage.setItem(COMPARE_PANES_KEY, value);
+    else localStorage.removeItem(COMPARE_PANES_KEY);
   } catch {
     /* ignore */
   }
@@ -497,6 +517,8 @@ export interface EditorActions {
   setVersesHost: (el: HTMLElement | null) => void;
   /** Flip the KR / Phrase-Block diagram horizontally (mirror an RTL doc to LTR). */
   setFlipDiagram: (value: boolean) => void;
+  /** Stack the two panes of a comparison, or set them side by side. */
+  setComparePaneLayout: (value: ComparePaneLayout) => void;
   /** Toggle English-gloss display in the structural diagrams. */
   setGlossMode: (value: boolean) => void;
   /** Switch the source strip between the original text and the English (BSB) parallel. */
@@ -786,6 +808,7 @@ export const useEditorStore = create<EditorStore>((set, get) => {
     versesHost: null,
     sourceCompare: { on: false, source: 'opentext' },
     flipDiagram: loadFlipDiagram(),
+    comparePaneLayout: loadComparePaneLayout(),
     glossMode: false,
     sourceTextVersion: 'grc',
     colorMode: true,
@@ -1650,6 +1673,10 @@ export const useEditorStore = create<EditorStore>((set, get) => {
     setFlipDiagram: (value) => {
       saveFlipDiagram(value);
       set({ flipDiagram: value });
+    },
+    setComparePaneLayout: (value) => {
+      saveComparePaneLayout(value);
+      set({ comparePaneLayout: value });
     },
     setGlossMode: (value) => set({ glossMode: value }),
     setSourceTextVersion: (value) => set({ sourceTextVersion: value }),

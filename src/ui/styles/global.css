@@ -2543,7 +2543,7 @@ button.mc-code.glossed:hover {
 .preview-pill-variant { color: var(--danger); font-weight: 600; }
 .preview-pill .mini { margin-left: auto; }
 
-/* ---- Stacked comparison (one pane above the other: diagrams run sideways) ---- */
+/* ---- Two-pane comparison (stacked by default: diagrams run sideways) ---- */
 .variant-compare { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .variant-compare-bar {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
@@ -2558,6 +2558,30 @@ button.mc-code.glossed:hover {
   display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr));
   gap: 1px; flex: 1; min-height: 0; background: var(--line);
 }
+.variant-compare-frames.side-by-side {
+  grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr);
+}
+.variant-compare-frames.alone { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.variant-compare-frames:empty { background: var(--bg); }
+.vc-pane { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.vc-pane > .vc-frame { flex: 1; }
+.vc-pane.can-pop-out .vc-frame-head { padding-right: 42px; }
+.vc-pop-out {
+  position: absolute; top: 2px; right: 6px; padding: 1px 7px; line-height: 18px;
+  border: 1px solid var(--line-strong); border-radius: 6px; background: var(--paper); color: var(--ink-soft);
+}
+.vc-pop-out:hover { color: var(--ink); border-color: var(--muted); }
+.vc-pane-note {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 6px 12px; font-size: 13px; color: var(--ink-soft);
+  background: var(--panel); border-bottom: 1px solid var(--line);
+}
+.vc-pane-note.warn { color: var(--danger); }
+.vc-layout-toggle .reading-choice-opt { font-size: 12px; padding: 3px 10px; min-height: 26px; }
+.vc-layout-toggle .reading-choice-opt:disabled { opacity: 0.5; cursor: default; }
+/* A pane in a window of its own fills it. */
+.vc-window { display: flex; flex-direction: column; height: 100vh; }
+.vc-window > .vc-frame { flex: 1; }
 .vc-frame { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--paper); }
 .vc-frame-head {
   font-size: 12px; font-weight: 600; color: var(--ink-soft);
