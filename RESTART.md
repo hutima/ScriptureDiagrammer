@@ -12,7 +12,7 @@ Search tab: after changing the source or book while another book is still loadin
 
 `#open=gnt:12:1:8` opens a passage; README.md has the format, which GNTReader writes. `src/io/passageLink.ts` reads the link and chooses the sentences, `src/ui/components/PassageOpener.tsx` decides at startup between link and last session, and `openSentences` (`src/state/openSentences.ts`) is the one open path for links and both pickers. It hands a single sentence over without its saved edits applied, because `loadDocument` applies them: before, editing a sentence reopened from a picker replaced its earlier saved edits.
 
-Every WLC verse is one sentence, so the word never matters in Hebrew. In SBLGNT 1,486 of 7,939 verses lie in several sentences. In the Septuagint about 10,200 of 29,700 do, and GNTReader's word number is too high in 569 verses, after a detached mark (¶ § ;) that the trees leave out. A word past the verse's first sentence therefore opens them all.
+Every WLC verse is one sentence, so the word never matters in Hebrew. In SBLGNT 1,486 of 7,939 verses lie in several sentences. In the Septuagint about 10,200 of 29,700 do; GNTReader sends the word's place among the verse's real words (`lxxVisibleChunks` there), which is the order of the trees.
 
 A linked passage holds the first-run walkthrough back for that visit; it stays available in the Guide.
 

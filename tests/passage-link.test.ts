@@ -63,14 +63,15 @@ describe('sentencesForLink', () => {
     sentences: [1, 2].map((n) => [n, [0, '1.'], '(4(1:1 2)(3:2 2))', `${chapter}1a`] as [number, (number | string)[], string, string]),
   }, chapter.replace(':', '')).xml, { book: 'Ezekiel' });
 
-  it('narrows a Septuagint verse only when the word is certainly in its first sentence', () => {
+  it('counts a Septuagint word through the sentences of its verse', () => {
     for (const chapter of ['45:', '']) { // '' is a book without chapters
       const docs = swete(chapter);
       const ref = `${chapter}1a`;
       expect(sentencesForLink(docs, 'lxx', ref)).toEqual([0, 1]);
       expect(sentencesForLink(docs, 'lxx', ref, 2)).toEqual([0]);
-      // A section mark before the word would make this the first sentence's second word.
-      expect(sentencesForLink(docs, 'lxx', ref, 3)).toEqual([0, 1]);
+      expect(sentencesForLink(docs, 'lxx', ref, 3)).toEqual([1]);
+      expect(sentencesForLink(docs, 'lxx', ref, 4)).toEqual([1]);
+      expect(sentencesForLink(docs, 'lxx', ref, 5)).toEqual([0, 1]);
       expect(sentencesForLink(docs, 'lxx', `${chapter}1`)).toEqual([]);
     }
   });

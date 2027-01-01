@@ -55,13 +55,11 @@ const WORD_REF = /^(?:\S+ |\d+\.)(.+)!(\d+)$/;
  * there. `verseRef` is the verse as the source writes it ("1:8", "prologue:1", or "5"
  * in a book without chapters).
  *
- * A verse in several sentences is narrowed to one only when the word's place is certain:
+ * In a verse of several sentences the word chooses one:
  *  - Greek NT and Hebrew: every word carries its own number, so it is looked up.
- *  - Septuagint: the trees number words per sentence, and the link counts printed
- *    chunks, which include section marks (¶, §) and detached punctuation that the
- *    trees leave out. The link's number is therefore never lower than the tree's, so a
- *    number within the verse's first sentence is certainly there; a higher one is not
- *    certain and opens them all.
+ *  - Septuagint: the trees number words per sentence. The link counts the verse's real
+ *    words, as the trees do, so the verse's words are counted through its sentences.
+ * A number that is not there opens every sentence of the verse.
  */
 export function sentencesForLink(
   docs: KrDocument[],
@@ -80,7 +78,14 @@ export function sentencesForLink(
   });
   const all = found.map((f) => f.at);
   if (word === undefined || found.length < 2) return all;
-  if (source === 'lxx') return word <= found[0]!.words.length ? [all[0]!] : all;
+  if (source === 'lxx') {
+    let before = 0;
+    for (const { at, words } of found) {
+      before += words.length;
+      if (word <= before) return [at];
+    }
+    return all;
+  }
   const holding = found.filter((f) => f.words.includes(word));
   return holding.length === 1 ? [holding[0]!.at] : all;
 }

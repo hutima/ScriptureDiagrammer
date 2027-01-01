@@ -212,9 +212,9 @@ https://hutima.github.io/ScriptureDiagrammer/#open=<source>:<book>:<chapter>:<ve
 
 Colossians 1:8 is `#open=gnt:12:1:8`. The word only chooses the sentence when a verse
 holds several. Greek NT and Hebrew words are looked up by their number in the source
-(`COL 1:8!3`). In the Septuagint the number counts printed chunks, including section
-marks, so it is used only when the word is certainly in the verse's first sentence.
-Otherwise every sentence of the verse opens. GNTReader writes these links: keep the
+(`COL 1:8!3`). A Septuagint word is counted among the verse's real words: detached
+marks (`¶`, `§`, `;`) do not count, as in GNTReader's `lxx-trees/`. A number that is not
+there opens every sentence of the verse. GNTReader writes these links: keep the
 format stable.
 
 A link wins over the last session and also works while the app is open. If it cannot be
