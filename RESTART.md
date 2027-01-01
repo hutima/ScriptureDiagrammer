@@ -4,6 +4,10 @@ Last updated 2027-01-01. **The planned work is finished and live. Nothing is ope
 
 Checks before a change is done: typecheck, lint, tests (`npm test`), build, and a look in a real browser at phone and desktop size.
 
+## Known, left as it is (2027-01-01)
+
+Search tab: after changing the source or book while another book is still loading, the results can be from the first book under the second one's name (Genesis as "Daniel"). Choosing another book and then the wanted one again corrects it. `loadUnit` in `src/ui/panels/left/SearchPicker.tsx` stores whichever load ends last; it should ignore a load that is no longer the chosen one. The user decided that it is too small to fix on its own.
+
 ## Hebrew and Aramaic glosses, Aramaic Strong's numbers (2027-01-01)
 
 MACULA Hebrew divides the English of a written word over its parts from left to right, so the ending often had the meaning: in Daniel 2:23 the word for "fathers" showed only "of". `placeGlosses` (`src/io/hebrewGlosses.ts`) puts each English word back at the part it translates. `macula-hebrew.ts` applies it to the parsed chapter before anything reads it. The downloaded XML is unchanged, so no cache key changes, and saved edits keep working because their fingerprint uses ids and surfaces only.
