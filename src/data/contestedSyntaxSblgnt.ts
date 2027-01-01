@@ -439,9 +439,9 @@ const RAW: { issues: unknown[]; readings: unknown[] } = {
       "kind": "textual",
       "sourceType": "textual-variant",
       "severity": "major",
-      "label": "κύριος / Ἰησοῦς / θεός — who “saved a people out of Egypt”",
-      "shortLabel": "κύριος / Ἰησοῦς",
-      "summary": "The base reads (ὁ) κύριος (“[the] Lord”) as the one who saved a people out of Egypt. Weighty witnesses (A B 33 81) read Ἰησοῦς (“Jesus”), which NA28 adopted into its main text; a few read (ὁ) θεός. A striking Christological variant; base tokens unchanged.",
+      "label": "Ἰησοῦς / κύριος / θεός — who “saved a people out of Egypt”",
+      "shortLabel": "Ἰησοῦς / κύριος",
+      "summary": "The SBLGNT base reads Ἰησοῦς (“Jesus”) as the one who saved a people out of Egypt, with weighty witnesses (A B 33 81), as NA28 does. Others read (ὁ) κύριος (“[the] Lord”), as Nestle1904 prints; a few read (ὁ) θεός. A striking Christological variant; base tokens unchanged.",
       "affectedTokenIds": [
         "t_n65001005010",
       ],
@@ -449,12 +449,12 @@ const RAW: { issues: unknown[]; readings: unknown[] } = {
         "w_n65001005010",
       ],
       "defaultReading": {
-        "label": "κύριος (“the Lord”)",
-        "description": "The base reads κύριος as the subject of σώσας … ἀπώλεσεν — “the Lord, having saved a people, afterward destroyed…”.",
-        "parseSummary": "subject κύριος → σώσας / ἀπώλεσεν",
+        "label": "Ἰησοῦς (“Jesus”)",
+        "description": "The base reads Ἰησοῦς as the subject of σώσας … ἀπώλεσεν — “Jesus, having saved a people, afterward destroyed…”.",
+        "parseSummary": "subject Ἰησοῦς → σώσας / ἀπώλεσεν",
       },
       "alternateReadingIds": [
-        "alt_jude_5_jesus_sblgnt",
+        "alt_jude_5_lord_sblgnt",
         "alt_jude_5_god_sblgnt",
       ],
       "bibliography": [
@@ -561,9 +561,9 @@ const RAW: { issues: unknown[]; readings: unknown[] } = {
       "kind": "textual",
       "sourceType": "textual-variant",
       "severity": "major",
-      "label": "σπλαγχνισθεὶς / ὀργισθεὶς — “moved with compassion” or “with anger”",
-      "shortLabel": "compassion / anger",
-      "summary": "The base reads σπλαγχνισθεὶς (“moved with compassion”), with the vast majority of witnesses. Codex Bezae (D) and part of the Old Latin read ὀργισθεὶς (“moved with anger/indignation”), which some editors prefer as the harder reading. A textual variant — a different wording — so it is not merged into the base tokens.",
+      "label": "ὀργισθεὶς / σπλαγχνισθεὶς — “moved with anger” or “with compassion”",
+      "shortLabel": "anger / compassion",
+      "summary": "The SBLGNT base reads ὀργισθεὶς (“moved with anger/indignation”), with Codex Bezae (D) and part of the Old Latin, as the harder reading. The vast majority of witnesses read σπλαγχνισθεὶς (“moved with compassion”). A textual variant — a different wording — so it is not merged into the base tokens.",
       "affectedTokenIds": [
         "t_n41001041002",
       ],
@@ -571,12 +571,12 @@ const RAW: { issues: unknown[]; readings: unknown[] } = {
         "w_n41001041002",
       ],
       "defaultReading": {
-        "label": "σπλαγχνισθεὶς (“moved with compassion”)",
-        "description": "The base has the aorist participle σπλαγχνισθεὶς modifying ἥψατο — Jesus is moved with compassion as he touches the leper.",
-        "parseSummary": "ἥψατο ← σπλαγχνισθεὶς (adverbial participle)",
+        "label": "ὀργισθεὶς (“moved with anger”)",
+        "description": "The base has the aorist participle ὀργισθεὶς modifying ἥψατο — Jesus is moved with anger as he touches the leper.",
+        "parseSummary": "ἥψατο ← ὀργισθεὶς (adverbial participle)",
       },
       "alternateReadingIds": [
-        "alt_mark_1_41_anger_sblgnt",
+        "alt_mark_1_41_compassion_sblgnt",
       ],
       "bibliography": [
         "Metzger, Textual Commentary, Mark 1:41; NET note on Mark 1:41.",
@@ -629,7 +629,7 @@ const RAW: { issues: unknown[]; readings: unknown[] } = {
         "w_n50002006007",
       ],
       "affectedRelationIds": [
-        "r_s19_24",
+        "r_s19_27",
       ],
       "defaultReading": {
         "label": "ἁρπαγμόν as object complement",
@@ -660,7 +660,7 @@ const RAW: { issues: unknown[]; readings: unknown[] } = {
         "t_n50003009016",
       ],
       "affectedRelationIds": [
-        "r_s43_49",
+        "r_s43_57",
       ],
       "defaultReading": {
         "label": "Genitive (unspecified force)",
@@ -712,9 +712,9 @@ const RAW: { issues: unknown[]; readings: unknown[] } = {
       "kind": "textual",
       "sourceType": "textual-variant",
       "severity": "major",
-      "label": "ἔχωμεν / ἔχομεν — “let us have peace” or “we have peace”",
-      "shortLabel": "ἔχωμεν / ἔχομεν",
-      "summary": "The Nestle1904 base reads the subjunctive ἔχωμεν (“let us have peace”), an exhortation, with ℵ* A B* C D. Many witnesses read the indicative ἔχομεν (“we have peace”), a statement — a one-letter (ω/ο) difference. Most modern editors judge the indicative the likely original despite the weaker external support. A textual variant; base tokens unchanged.",
+      "label": "ἔχομεν / ἔχωμεν — “we have peace” or “let us have peace”",
+      "shortLabel": "ἔχομεν / ἔχωμεν",
+      "summary": "The SBLGNT base reads the indicative ἔχομεν (“we have peace”), a statement. The subjunctive ἔχωμεν (“let us have peace”), an exhortation, is read by ℵ* A B* C D — a one-letter (ο/ω) difference. Most modern editors judge the indicative the likely original despite the weaker external support. A textual variant; base tokens unchanged.",
       "affectedTokenIds": [
         "t_n45005001006",
       ],
@@ -722,12 +722,12 @@ const RAW: { issues: unknown[]; readings: unknown[] } = {
         "w_n45005001006",
       ],
       "defaultReading": {
-        "label": "ἔχωμεν (subjunctive — “let us have peace”)",
-        "description": "The base reads the present subjunctive ἔχωμεν, making v.1 a hortatory “let us have peace with God”.",
-        "parseSummary": "predicate ἔχωμεν (subjunctive)",
+        "label": "ἔχομεν (indicative — “we have peace”)",
+        "description": "The base reads the present indicative ἔχομεν, making v.1 a statement, “we have peace with God”.",
+        "parseSummary": "predicate ἔχομεν (indicative)",
       },
       "alternateReadingIds": [
-        "alt_rom_5_1_indicative_sblgnt",
+        "alt_rom_5_1_subjunctive_sblgnt",
       ],
       "bibliography": [
         "Metzger, Textual Commentary, Romans 5:1; NET note on Romans 5:1.",
@@ -852,7 +852,7 @@ const RAW: { issues: unknown[]; readings: unknown[] } = {
       "shortLabel": "firstborn of creation",
       "summary": "The base marks κτίσεως as a genitive of πρωτότοκος. Its relation is debated: a genitive of subordination (firstborn — first in rank — OVER all creation), or a partitive genitive (firstborn WITHIN creation, part of the created order).",
       "affectedTokenIds": ["t_n51001015008", "t_n51001015009", "t_n51001015010"],
-      "affectedRelationIds": ["r_s3_115"],
+      "affectedRelationIds": ["r_s3_100"],
       "defaultReading": {
         "label": "Genitive (unspecified relation)",
         "description": "κτίσεως is a genitive modifier of πρωτότοκος; the base does not fix whether it is partitive or a genitive of subordination.",
@@ -1328,29 +1328,29 @@ const RAW: { issues: unknown[]; readings: unknown[] } = {
       "sourceId": "macula-greek-sblgnt-lowfat",
     },
     {
-      "id": "alt_jude_5_jesus_sblgnt",
+      "id": "alt_jude_5_lord_sblgnt",
       "issueId": "iss_jude_5_variant_sblgnt",
       "passageId": "sblgnt_jude_4",
-      "label": "Ἰησοῦς — “Jesus saved a people”",
-      "shortLabel": "Ἰησοῦς",
-      "interpretation": "Jesus is named as the one who saved and judged Israel.",
-      "description": "A B 33 81 and other witnesses read Ἰησοῦς; NA28 adopted it into the main text — a remarkable statement of Christ’s work in the Exodus. Shown as a textual variant.",
+      "label": "κύριος — “the Lord saved a people”",
+      "shortLabel": "κύριος",
+      "interpretation": "“The Lord” saved and judged Israel, without naming Jesus.",
+      "description": "Codex Sinaiticus (ℵ) reads κύριος, and the Byzantine text ὁ κύριος; older critical editions print it. Shown as a textual variant.",
       "sourceType": "textual-variant",
       "textualVariant": {
-        "label": "Ἰησοῦς",
-        "greekText": "ὅτι Ἰησοῦς ἅπαξ λαὸν ἐκ γῆς Αἰγύπτου σώσας",
+        "label": "κύριος",
+        "greekText": "ὅτι κύριος λαὸν ἐκ γῆς Αἰγύπτου σώσας",
         "differsFromBase": true,
         "affectedBaseTokenIds": [
           "t_n65001005010",
         ],
         "variantTokens": [
           {
-            "surface": "Ἰησοῦς",
-            "lemma": "Ἰησοῦς",
-            "gloss": "Jesus",
+            "surface": "κύριος",
+            "lemma": "κύριος",
+            "gloss": "the Lord",
           },
         ],
-        "note": "Adopted by NA28; the base prints κύριος.",
+        "note": "Printed by Nestle1904; the SBLGNT base, like NA28, prints Ἰησοῦς.",
       },
       "confidence": "medium",
       "sourceId": "macula-greek-sblgnt-lowfat",
@@ -1366,7 +1366,7 @@ const RAW: { issues: unknown[]; readings: unknown[] } = {
       "sourceType": "textual-variant",
       "textualVariant": {
         "label": "θεός",
-        "greekText": "ὅτι θεὸς ἅπαξ λαὸν ἐκ γῆς Αἰγύπτου σώσας",
+        "greekText": "ὅτι θεὸς λαὸν ἐκ γῆς Αἰγύπτου σώσας",
         "differsFromBase": true,
         "affectedBaseTokenIds": [
           "t_n65001005010",
@@ -1458,31 +1458,31 @@ const RAW: { issues: unknown[]; readings: unknown[] } = {
       "sourceId": "macula-greek-sblgnt-lowfat",
     },
     {
-      "id": "alt_mark_1_41_anger_sblgnt",
+      "id": "alt_mark_1_41_compassion_sblgnt",
       "issueId": "iss_mark_1_41_variant_sblgnt",
       "passageId": "sblgnt_mark_38",
-      "label": "ὀργισθεὶς — “moved with anger”",
-      "shortLabel": "ὀργισθεὶς",
-      "interpretation": "Jesus is moved with anger/indignation, not compassion.",
-      "description": "Codex Bezae and several Old Latin witnesses read ὀργισθεὶς. Some editors adopt it as the “harder reading” a scribe would sooner soften than create. Shown as a textual variant.",
+      "label": "σπλαγχνισθεὶς — “moved with compassion”",
+      "shortLabel": "σπλαγχνισθεὶς",
+      "interpretation": "Jesus is moved with compassion, not anger.",
+      "description": "The vast majority of witnesses read σπλαγχνισθεὶς, and most editions print it. Shown as a textual variant.",
       "sourceType": "textual-variant",
       "textualVariant": {
-        "label": "ὀργισθεὶς",
-        "greekText": "καὶ ὀργισθεὶς ἐκτείνας τὴν χεῖρα αὐτοῦ ἥψατο",
+        "label": "σπλαγχνισθεὶς",
+        "greekText": "καὶ σπλαγχνισθεὶς ἐκτείνας τὴν χεῖρα αὐτοῦ ἥψατο",
         "differsFromBase": true,
         "affectedBaseTokenIds": [
           "t_n41001041002",
         ],
         "variantTokens": [
           {
-            "surface": "ὀργισθεὶς",
-            "lemma": "ὀργίζω",
-            "gloss": "having been angered",
+            "surface": "σπλαγχνισθεὶς",
+            "lemma": "σπλαγχνίζομαι",
+            "gloss": "having been moved with compassion",
           },
         ],
-        "note": "Western reading (D, part of the Old Latin); NET translates “moved with indignation”.",
+        "note": "The majority reading; the SBLGNT base prints ὀργισθεὶς.",
       },
-      "confidence": "low",
+      "confidence": "medium",
       "sourceId": "macula-greek-sblgnt-lowfat",
     },
     {
@@ -1523,7 +1523,7 @@ const RAW: { issues: unknown[]; readings: unknown[] } = {
       "description": "ἁρπαγμός read actively: Christ did not regard equality with God as something to be seized or grasped at.",
       "sourceType": "semantic-only",
       "semanticOverlay": {
-        "relationId": "r_s19_24",
+        "relationId": "r_s19_27",
         "nodeId": "w_n50002006007",
         "semanticLabel": "res rapienda (a thing to be seized)",
         "explanation": "Takes ἁρπαγμός actively — a prize to be grasped at — so the emphasis falls on what Christ declined to seize.",
@@ -1541,7 +1541,7 @@ const RAW: { issues: unknown[]; readings: unknown[] } = {
       "description": "ἁρπαγμός read in the idiom “regard as something to take advantage of”: Christ did not exploit the equality he already had.",
       "sourceType": "semantic-only",
       "semanticOverlay": {
-        "relationId": "r_s19_24",
+        "relationId": "r_s19_27",
         "nodeId": "w_n50002006007",
         "semanticLabel": "res rapta (something to exploit)",
         "explanation": "Takes the idiom ἁρπαγμὸν ἡγεῖσθαι as “regard as a means of advantage” — Christ held equality but did not exploit it.",
@@ -1559,7 +1559,7 @@ const RAW: { issues: unknown[]; readings: unknown[] } = {
       "description": "Reads πίστεως Χριστοῦ as “faith directed toward Christ”.",
       "sourceType": "semantic-only",
       "semanticOverlay": {
-        "relationId": "r_s43_49",
+        "relationId": "r_s43_57",
         "semanticLabel": "objective genitive",
         "explanation": "Christ is the object of faith — “faith in Christ”.",
       },
@@ -1576,7 +1576,7 @@ const RAW: { issues: unknown[]; readings: unknown[] } = {
       "description": "Reads πίστεως Χριστοῦ as “the faithfulness of Christ”.",
       "sourceType": "semantic-only",
       "semanticOverlay": {
-        "relationId": "r_s43_49",
+        "relationId": "r_s43_57",
         "semanticLabel": "subjective genitive",
         "explanation": "Christ is the subject — his own faithfulness.",
       },
@@ -1593,7 +1593,7 @@ const RAW: { issues: unknown[]; readings: unknown[] } = {
       "description": "Reads the genitive broadly, holding both the believer’s faith and Christ’s faithfulness.",
       "sourceType": "semantic-only",
       "semanticOverlay": {
-        "relationId": "r_s43_49",
+        "relationId": "r_s43_57",
         "semanticLabel": "plenary genitive",
         "explanation": "A deliberately broad construal that does not force a single direction.",
       },
@@ -1652,29 +1652,29 @@ const RAW: { issues: unknown[]; readings: unknown[] } = {
       "sourceId": "macula-greek-sblgnt-lowfat",
     },
     {
-      "id": "alt_rom_5_1_indicative_sblgnt",
+      "id": "alt_rom_5_1_subjunctive_sblgnt",
       "issueId": "iss_rom_5_1_variant_sblgnt",
       "passageId": "sblgnt_romans_101",
-      "label": "ἔχομεν — “we have peace” (indicative)",
-      "shortLabel": "ἔχομεν",
-      "interpretation": "A statement of possessed peace rather than an exhortation.",
-      "description": "Reading the indicative ἔχομεν makes v.1 declare “we have peace with God”. Most modern editors judge this the likely original on internal grounds. Shown as a textual variant.",
+      "label": "ἔχωμεν — “let us have peace” (subjunctive)",
+      "shortLabel": "ἔχωμεν",
+      "interpretation": "An exhortation rather than a statement of possessed peace.",
+      "description": "Reading the subjunctive ἔχωμεν, with ℵ* A B* C D, makes v.1 urge “let us have peace with God”. Most modern editors judge it less likely on internal grounds. Shown as a textual variant.",
       "sourceType": "textual-variant",
       "textualVariant": {
-        "label": "ἔχομεν",
-        "greekText": "εἰρήνην ἔχομεν πρὸς τὸν θεόν",
+        "label": "ἔχωμεν",
+        "greekText": "εἰρήνην ἔχωμεν πρὸς τὸν θεόν",
         "differsFromBase": true,
         "affectedBaseTokenIds": [
           "t_n45005001006",
         ],
         "variantTokens": [
           {
-            "surface": "ἔχομεν",
+            "surface": "ἔχωμεν",
             "lemma": "ἔχω",
-            "gloss": "we have",
+            "gloss": "let us have",
           },
         ],
-        "note": "Indicative (ο) vs the base subjunctive (ω); NET argues the indicative is probably correct.",
+        "note": "Subjunctive (ω) vs the base indicative (ο); the Nestle1904 text prints it.",
       },
       "confidence": "medium",
       "sourceId": "macula-greek-sblgnt-lowfat",
@@ -1771,7 +1771,7 @@ const RAW: { issues: unknown[]; readings: unknown[] } = {
       "sourceType": "semantic-only",
       "confidence": "medium",
       "semanticOverlay": {
-        "relationId": "r_s3_115",
+        "relationId": "r_s3_100",
         "semanticLabel": "genitive of subordination (supremacy over)",
         "explanation": "Christ is supreme over creation, not part of it — “firstborn” marks rank/heirship.",
       },
@@ -1788,7 +1788,7 @@ const RAW: { issues: unknown[]; readings: unknown[] } = {
       "sourceType": "semantic-only",
       "confidence": "low",
       "semanticOverlay": {
-        "relationId": "r_s3_115",
+        "relationId": "r_s3_100",
         "semanticLabel": "partitive genitive",
         "explanation": "Takes πρωτότοκος as one of the κτίσις — the reading the surrounding context is usually read against.",
       },
@@ -1842,7 +1842,7 @@ const RAW: { issues: unknown[]; readings: unknown[] } = {
       "label": "Antecedent = Christ",
       "shortLabel": "in Christ",
       "interpretation": "The relative ᾧ reaches back to Christ, not baptism — “in whom you were also raised”.",
-      "description": "Detaches the raised-with-him clause from βαπτισμῷ and hangs it on συνταφέντες (buried WITH HIM): the ᾧ of v.12b takes Christ as its antecedent — “buried with him in baptism, in whom [Christ] you were also raised”. βαπτισμῷ becomes the plain object of ἐν (“in baptism”).",
+      "description": "Detaches the raised-with-him clause from βαπτισμῷ and hangs it on αὐτῷ, “him”, in “buried with him”: the ᾧ of v.12b takes Christ as its antecedent — “buried with him in baptism, in whom [Christ] you were also raised”. βαπτισμῷ becomes the plain object of ἐν (“in baptism”).",
       "sourceType": "syntax-only",
       "confidence": "medium",
       "syntaxPatch": {
@@ -1858,10 +1858,10 @@ const RAW: { issues: unknown[]; readings: unknown[] } = {
           "upsert": [
             {
               "id": "alt_col_2_12_r1",
-              "type": "adverbial",
-              "headId": "w_n51002012001",
+              "type": "adjectival",
+              "headId": "w_n51002012002",
               "dependentId": "cl_s13_67",
-              "label": "in whom (Christ)",
+              "label": "in whom",
               "provenance": { "source": "manual", "confidence": "low" },
             },
           ],

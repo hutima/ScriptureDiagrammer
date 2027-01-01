@@ -18,12 +18,12 @@ import type { KrDocument } from '@/domain/schema';
  *  - `alt_col_2_12_baptism_relative_sblgnt` — the nearest-noun reading drawn as a
  *    noun-headed relative clause (ᾧ = baptism); what the guide DISPLAYS.
  *  - `alt_col_2_12_raised_in_christ_sblgnt` — ᾧ = Christ; the raised clause hangs
- *    on συνταφέντες.
+ *    on αὐτῷ, as a relative clause.
  */
 
 const BAPTISM = 'w_n51002012005'; // βαπτισμῷ
 const RAISED_CLAUSE = 'cl_s13_67'; // ἐν ᾧ … συνηγέρθητε
-const SYNTAPHENTES = 'w_n51002012001'; // συνταφέντες
+const HIM = 'w_n51002012002'; // αὐτῷ, “buried with him”
 const EN1 = 'w_n51002012003'; // the first ἐν (its prepositionObject is r_s13_87)
 
 function base(): KrDocument {
@@ -93,11 +93,11 @@ describe('Colossians 2:12 — in-Christ alternate stays clean on both bases', ()
   const inChrist = () => getReadingById('alt_col_2_12_raised_in_christ_sblgnt')!;
 
   function assertInChrist(doc: KrDocument) {
-    // The raised clause hangs adverbially on συνταφέντες…
-    const adv = doc.syntax.relations.filter(
-      (r) => r.headId === SYNTAPHENTES && r.type === 'adverbial' && r.dependentId === RAISED_CLAUSE,
+    // The raised clause is a relative clause on αὐτῷ…
+    const relative = doc.syntax.relations.filter(
+      (r) => r.headId === HIM && r.type === 'adjectival' && r.dependentId === RAISED_CLAUSE,
     );
-    expect(adv).toHaveLength(1);
+    expect(relative).toHaveLength(1);
     // …and is NOT also parented by βαπτισμῷ (no double attachment).
     expect(
       doc.syntax.relations.some((r) => r.headId === BAPTISM && r.dependentId === RAISED_CLAUSE),

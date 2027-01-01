@@ -62,7 +62,7 @@ const RAW = {
       label: 'Grouping of the ὅ … ὅ … ὅ relative clauses',
       shortLabel: 'Relative clauses',
       summary:
-        'The base tree hangs the three ὅ-clauses (ὃ ἦν…, ὃ ἀκηκόαμεν…, ὃ ἑωράκαμεν…) in parallel beneath the head. An alternate reads them as a single coordinated chain, the second and third coordinating with the first.',
+        'The base tree hangs the three ὅ-clauses (ὃ ἦν…, ὃ ἀκηκόαμεν…, ὃ ἑωράκαμεν…) in parallel beneath the head. An alternate reads them as the equal members of a single coordinated chain.',
       affectedTokenIds: ['t1', 't5', 't7'],
       affectedNodeIds: ['n_rc1', 'n_rc2', 'n_rc3'],
       affectedRelationIds: ['r1', 'r2', 'r3'],
@@ -953,14 +953,31 @@ const RAW = {
       shortLabel: 'Coordinate chain',
       interpretation: 'The three relatives form one coordinated series.',
       description:
-        'The second and third ὅ-clauses coordinate with the first rather than each attaching independently to the head.',
+        'The three ὅ-clauses are equal members of one series, which attaches to the head as a whole, rather than each attaching on its own.',
       sourceType: 'syntax-only',
       confidence: 'medium',
       syntaxPatch: {
+        // One coordinate clause holds the three as equal members.
+        nodes: {
+          upsert: [
+            { id: 'n_rc_chain', kind: 'clause', clauseType: 'coordinate', tokenIds: [], provenance: MANUAL_LOW },
+          ],
+        },
         relations: {
+          upsert: [
+            {
+              id: 'r_rc_chain',
+              type: 'adjectival',
+              headId: 'n_root',
+              dependentId: 'n_rc_chain',
+              label: 'rel.',
+              provenance: MANUAL_LOW,
+            },
+          ],
           update: {
-            r2: { headId: 'n_rc1', type: 'conjunct' },
-            r3: { headId: 'n_rc1', type: 'conjunct' },
+            r1: { headId: 'n_rc_chain', type: 'conjunct', label: '' },
+            r2: { headId: 'n_rc_chain', type: 'conjunct', label: '' },
+            r3: { headId: 'n_rc_chain', type: 'conjunct', label: '' },
           },
         },
       },
@@ -980,7 +997,7 @@ const RAW = {
       confidence: 'medium',
       syntaxPatch: {
         relations: {
-          update: { r_s0_17: { headId: 'w_500010010090010' } },
+          update: { r_s0_17: { headId: 'w_500010010090010', type: 'prepositionalPhrase' } },
         },
       },
     },
@@ -1141,19 +1158,37 @@ const RAW = {
       interpretation:
         'The clause describes Christ as “over all, God blessed forever” — the app’s preferred and standard reading.',
       description:
-        'Read with the previous clause: ὁ Χριστὸς … ὁ ὢν ἐπὶ πάντων θεός — Christ is the one who is over all, God blessed forever. The doxology attaches in apposition to Χριστός instead of standing as its own sentence. This is the reading the app teaches as standard (drawn structurally in the SBLGNT-anchored Romans 9:5 Grammar Highlights guide); the Nestle1904 base above is fetched live from upstream and still shows two separate sentences, so here the christological reading is offered as this overlay rather than baked into the base tree.',
+        'Read with the previous clause: ὁ Χριστὸς … ὁ ὢν ἐπὶ πάντων θεός — Christ is the one who is over all, God blessed forever. ὁ ὢν ἐπὶ πάντων stands in apposition to Χριστός, with θεὸς εὐλογητός describing him, instead of a sentence of its own with an understood “is”. This is the reading the app teaches as standard (drawn structurally in the SBLGNT-anchored Romans 9:5 Grammar Highlights guide); the Nestle1904 base above is fetched live from upstream and still shows two separate sentences, so here the christological reading is offered as this overlay rather than baked into the base tree.',
       sourceType: 'syntax-only',
       confidence: 'medium',
       syntaxPatch: {
         relations: {
           update: {
-            disc_r1: {
+            // ὁ ὢν ἐπὶ πάντων → in apposition to Χριστός.
+            s1_r_s229_4: {
               headId: 's0_w_450090050080010',
+              dependentId: 's1_cl_450090050130030',
               type: 'apposition',
               label: 'in apposition to Χριστός',
               provenance: MANUAL_LOW,
             },
+            s1_r_s229_5: { headId: 's1_w_450090050130010' }, // ὁ goes with ὢν
+            // θεὸς εὐλογητὸς εἰς τοὺς αἰῶνας describes the same person.
+            s1_r_s229_6: { headId: 's1_cl_450090050130030', type: 'apposition' },
+            s1_r_s229_7: { headId: 's1_w_450090050160010', type: 'adjectival' },
+            s1_r_s229_10: { headId: 's1_w_450090050170010' },
+            // ἀμήν answers the blessing.
+            disc_r1: {
+              headId: 's1_w_450090050170010',
+              dependentId: 's1_w_450090050210010',
+              type: 'interjection',
+            },
           },
+          remove: ['s1_r_s229_0', 's1_r_s229_11', 's1_r_s229_12'],
+        },
+        // The separate sentence and its understood “is” are gone.
+        nodes: {
+          remove: ['s1_cl_450090050120100', 's1_cl_450090050120090', 's1_impl_cl_450090050120090'],
         },
       },
     },
@@ -1524,9 +1559,9 @@ const RAW = {
           update: {
             // γάρ: top-level coordinator → introductory particle of the main clause.
             r_s67_26: { headId: 'cl_470050040010150', type: 'particle' },
-            // ἵνα purpose clause → under the infinitive complex; "we wish … to be
+            // ἵνα purpose clause → under ἐπενδύσασθαι; "we wish … to be
             // further clothed, so that mortality be swallowed up by life".
-            r_s67_25: { headId: 'cl_470050040120042', type: 'adverbial', label: 'ἵνα' },
+            r_s67_25: { headId: 'w_470050040160010', type: 'adverbial', label: 'ἵνα' },
             // οὐ ἐκδύσασθαι ἀλλ' ἐπενδύσασθαι: ἐκδύσασθαι heads the coordinated
             // infinitive-object pair (top, paired with οὐ) and ἐπενδύσασθαι is its
             // conjunct (bottom, paired with ἀλλ'), so the correlative reads
@@ -1956,16 +1991,16 @@ const RAW = {
       shortLabel: 'in Christ',
       interpretation: 'The relative ᾧ reaches back to Christ, not baptism — “in whom you were also raised”.',
       description:
-        'Re-points the raised-with-him clause from βαπτίσματι onto συνταφέντες (buried WITH HIM): the ᾧ of v.12b takes Christ as its antecedent — “buried with him in baptism, in whom [Christ] you were also raised”. βαπτίσματι keeps its own place as the object of ἐν (“in baptism”).',
+        'Re-points the raised-with-him clause from βαπτίσματι onto αὐτῷ, “him”, in “buried with him”: the ᾧ of v.12b takes Christ as its antecedent — “buried with him in baptism, in whom [Christ] you were also raised”. βαπτίσματι keeps its own place as the object of ἐν (“in baptism”).',
       sourceType: 'syntax-only',
       confidence: 'medium',
       syntaxPatch: {
         relations: {
           update: {
             r_s13_87: {
-              type: 'adverbial',
-              headId: 'w_510020120010010',
-              label: 'in whom (Christ)',
+              type: 'adjectival',
+              headId: 'w_510020120020010', // αὐτῷ
+              label: 'in whom',
               provenance: MANUAL_LOW,
             },
           },

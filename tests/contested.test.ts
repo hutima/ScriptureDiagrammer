@@ -157,8 +157,11 @@ describe('contested registry — cross-sentence-boundary (merge) issues', () => 
     expect(reading.sourceType).toBe('syntax-only');
     const update = reading.syntaxPatch?.relations?.update ?? {};
     expect(Object.keys(update)).toContain('disc_r1');
-    expect(update.disc_r1!.headId).toBe('s0_w_450090050080010');
-    expect(update.disc_r1!.type).toBe('apposition');
+    // ὁ ὢν ἐπὶ πάντων stands in apposition to Χριστός, and θεός to that.
+    expect(update.s1_r_s229_4).toMatchObject({ headId: 's0_w_450090050080010', type: 'apposition' });
+    expect(update.s1_r_s229_6).toMatchObject({ headId: 's1_cl_450090050130030', type: 'apposition' });
+    // No understood “is” is left to make it a sentence of its own.
+    expect(reading.syntaxPatch?.nodes?.remove).toContain('s1_impl_cl_450090050120090');
   });
 });
 
@@ -216,7 +219,7 @@ describe('contested helpers — preview / adopt / diff', () => {
     const preview = applyAlternateReadingPreview(oneJohn, syntaxReading);
     expect(preview).not.toBe(oneJohn);
     const r2 = preview.syntax.relations.find((r) => r.id === 'r2')!;
-    expect(r2.headId).toBe('n_rc1');
+    expect(r2.headId).toBe('n_rc_chain');
     expect(r2.type).toBe('conjunct');
     // base unchanged
     expect(oneJohn.syntax.relations.find((r) => r.id === 'r2')!.headId).toBe('n_root');
