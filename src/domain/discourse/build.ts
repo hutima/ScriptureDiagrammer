@@ -219,7 +219,8 @@ export function groupUnderChapters(leaves: DiscourseUnit[]): DiscourseUnit[] {
       container = {
         id: `du_ch${c}`,
         kind: 'chapter',
-        label: `Chapter ${c}`,
+        // Only a Septuagint prologue is numbered 0.
+        label: c === 0 ? 'Prologue' : `Chapter ${c}`,
         refStart: leaf.refStart,
         refEnd: leaf.refEnd,
         tokenIds: [],

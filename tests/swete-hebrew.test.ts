@@ -86,6 +86,16 @@ const hebrewPassage = (...refs: string[]) =>
     return maculaHebrewToDocuments(wlc(chapter), { book: 'Psalms' }).slice(verse - 1, verse);
   }));
 
+describe('psalm titles', () => {
+  it('goes with verse 1 from the Greek side too', async () => {
+    stubPsalms();
+    for (const ref of ['50:1', '50:3']) {
+      const found = await loadSweteHebrew(passage('027', [ref], `Psalms ${ref}`));
+      expect(found.reference).toBe('Psalms 51:1–3');
+    }
+  });
+});
+
 describe('loadHebrewSwete', () => {
   it('finds the Greek verses under their own numbers', async () => {
     stubPsalms();
@@ -111,9 +121,7 @@ describe('loadHebrewSwete', () => {
       for (const ref of count(verses, Number(chapter))) {
         const found = await loadHebrewSwete(hebrewPassage(ref));
         // Nothing may be shown that does not lead back.
-        // The title alone (51:1) leads back to the verses after it: the English numbering has no number for it.
-        const back = ref === '51:1' ? '51:2' : ref;
-        if (found.doc) expect(refsOf((await loadSweteHebrew(found.doc)).doc), ref).toContain(back);
+        if (found.doc) expect(refsOf((await loadSweteHebrew(found.doc)).doc), ref).toContain(ref);
         else expect(found.note).toContain(`No Septuagint counterpart for Psalms ${ref}`);
       }
     }
