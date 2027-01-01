@@ -77,6 +77,7 @@ export {
   bookRefShape,
   englishBookRefShape,
   bookRefShapeOf,
+  letteredRefs,
   estimateUnitCount,
   estimateEnglishUnitCount,
   estimateUnitCountOf,

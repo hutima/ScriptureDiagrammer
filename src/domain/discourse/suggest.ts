@@ -5,6 +5,7 @@ import type {
   DiscourseToken,
   DiscourseUnit,
 } from '@/domain/schema';
+import { refLabel } from './refs';
 
 /**
  * SUGGESTION HEURISTICS — non-authoritative discourse hints.
@@ -243,8 +244,8 @@ function breakPointHints(doc: DiscourseDocument, leaves: DiscourseUnit[]): Disco
         type: 'possibleBreak',
         unitIds: [u.id],
         tokenIds: [t.id],
-        label: t.ref,
-        explanation: `Verse ${t.ref} opens with a transition-grade particle inside this unit — a possible break point. Accepting splits the unit at ${t.ref}.`,
+        label: refLabel(t.ref),
+        explanation: `Verse ${refLabel(t.ref)} opens with a transition-grade particle inside this unit — a possible break point. Accepting splits the unit at ${refLabel(t.ref)}.`,
         confidence: 'low',
         provenance: inferredLow('Verse boundary + unit-medial transition particle.'),
       });

@@ -129,7 +129,8 @@ export async function loadSweteChapter(book: OtBook, ch: number): Promise<KrDocu
 /**
  * Discourse ranges are numeric "chapter:verse": the prologue is chapter 0, Odes
  * iva/ivb are chapter 4 (ivb from verse 101), a book without chapters is
- * chapter 1, and a lettered verse ("12a") joins its number.
+ * chapter 1. A lettered verse ("12a") keeps only its number here; whole books
+ * key it with `sweteDiscourseRefs`.
  */
 export function sweteNumericRef(ref: string): string {
   const label = sweteChapterOfRef(ref);
@@ -138,18 +139,47 @@ export function sweteNumericRef(ref: string): string {
   return `${chapter}:${label === 'ivb' ? verse + 100 : verse}`;
 }
 
+/**
+ * Numeric refs for a book's verses in text order. A lettered verse keeps its
+ * place, which need not follow its number: Greek Esther 3:1a comes after 3:13
+ * and is keyed "3:13+1.1a" (see `domain/discourse/refs.ts`).
+ */
+export function sweteDiscourseRefs(refs: string[]): Map<string, string> {
+  const keys = new Map<string, string>();
+  const anchors = new Map<string, string>();
+  const counts = new Map<string, number>();
+  for (const ref of refs) {
+    if (keys.has(ref)) continue;
+    const numeric = sweteNumericRef(ref);
+    const chapter = numeric.slice(0, numeric.indexOf(':'));
+    const letter = /\d+[A-Za-z]\d*$/.exec(ref)?.[0];
+    if (!letter) {
+      anchors.set(chapter, numeric);
+      keys.set(ref, numeric);
+      continue;
+    }
+    const anchor = anchors.get(chapter) ?? `${chapter}:0`;
+    const n = (counts.get(anchor) ?? 0) + 1;
+    counts.set(anchor, n);
+    keys.set(ref, `${anchor}+${n}.${letter}`);
+  }
+  return keys;
+}
+
 /** A whole book for Discourse mode, its titles and word refs made numeric. */
 export async function loadSweteWholeBook(num: number): Promise<KrDocument[]> {
   const book = (await loadSweteBooks()).find((b) => b.num === num);
   if (!book) throw new Error(`No Septuagint book ${num}.`);
   const docs = sweteDocs(book, await loadSweteTrees(book), null, `swete_${book.code}_all`);
+  const keys = sweteDiscourseRefs(docs.flatMap((d) => d.refs));
+  const keyOf = (ref: string) => keys.get(ref) ?? sweteNumericRef(ref);
   return docs.map(({ doc, refs }) => ({
     ...doc,
-    title: sweteTitle(book.name, refs.map(sweteNumericRef)),
+    title: sweteTitle(book.name, refs.map(keyOf)),
     tokens: doc.tokens.map((t) => {
       const [, ref, at] = /^\d+\.(.+)!(\d+)$/.exec(t.morphology?.extra?.ref ?? '') ?? [];
       if (!ref) return t;
-      const numeric = `${book.code}.${sweteNumericRef(ref).replace(':', '.')}!${at}`;
+      const numeric = `${book.code}.${keyOf(ref).replace(':', '.')}!${at}`;
       return { ...t, morphology: { ...t.morphology, extra: { ...t.morphology!.extra, ref: numeric } } };
     }),
   }));

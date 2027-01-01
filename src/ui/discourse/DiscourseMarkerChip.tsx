@@ -1,5 +1,5 @@
 import type { DiscourseMarker } from '@/domain/schema';
-import { markerFunctionLabel } from '@/domain/discourse';
+import { markerFunctionLabel, refLabel } from '@/domain/discourse';
 
 /**
  * A discourse-marker chip (γάρ, οὖν, δέ…). Markers are HINTS derived from the
@@ -21,7 +21,7 @@ export function DiscourseMarkerChip({
     <button
       type="button"
       className={`discourse-marker-chip${selected ? ' selected' : ''}`}
-      title={`${marker.surface} (${marker.ref}) — ${hint}. A hint from the source's particles, not a conclusion.${reason}`}
+      title={`${marker.surface} (${refLabel(marker.ref)}) — ${hint}. A hint from the source's particles, not a conclusion.${reason}`}
       aria-label={`Marker ${marker.surface}, ${hint}`}
       onClick={onClick}
     >

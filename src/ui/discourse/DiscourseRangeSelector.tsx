@@ -5,11 +5,13 @@ import {
   discourseBooksFor,
   loadDiscourseBook,
   bookRefShapeOf,
+  letteredRefs,
   estimateUnitCountOf,
   type DiscourseSourceId,
   type LoadedDiscourseBook,
 } from '@/io';
 import type { DiscourseGranularity } from '@/domain/schema';
+import { compareRefs, parseRef, refLabel } from '@/domain/discourse';
 import { DiscourseOutlineNav } from './DiscourseOutlineNav';
 
 /**
@@ -75,23 +77,28 @@ export function DiscourseRangeSelector() {
   );
   const chapters = useMemo(() => [...shape.keys()].sort((a, b) => a - b), [shape]);
 
-  const parse = (ref: string) => {
-    const m = /^(\d+):(\d+)$/.exec(ref);
-    return m ? { c: Number(m[1]), v: Number(m[2]) } : null;
-  };
-  const start = parse(startRef) ?? { c: chapters[0] ?? 1, v: 1 };
-  const end = parse(endRef) ?? start;
+  const lettered = useMemo(
+    () => (loaded?.kind === 'syntax' ? letteredRefs(loaded.docs) : []),
+    [loaded],
+  );
+
+  const first = `${chapters[0] ?? 1}:1`;
+  const startAt = parseRef(startRef) ? startRef : first;
+  const endAt = parseRef(endRef) ? endRef : startAt;
+  const start = parseRef(startAt)!;
+  const end = parseRef(endAt)!;
 
   // Keep the range inside the book once its shape is known.
   useEffect(() => {
     if (!chapters.length) return;
     const clampCh = (c: number) => Math.min(Math.max(c, chapters[0]!), chapters[chapters.length - 1]!);
-    const c0 = clampCh(start.c);
-    const c1 = clampCh(end.c);
-    const v0 = Math.min(start.v, shape.get(c0) ?? start.v);
-    const v1 = Math.min(end.v, shape.get(c1) ?? end.v);
-    const next0 = `${c0}:${v0}`;
-    const next1 = `${c1}:${v1}`;
+    const clamp = (ref: string, p: { chapter: number; verse: number }) => {
+      const c = clampCh(p.chapter);
+      const v = Math.min(p.verse, shape.get(c) ?? p.verse);
+      return c === p.chapter && v === p.verse ? ref : `${c}:${v}`;
+    };
+    const next0 = clamp(startAt, start);
+    const next1 = clamp(endAt, end);
     if (next0 !== startRef || next1 !== endRef) setRange(next0, next1);
     // Only re-clamp when the book shape changes (not on every keystroke).
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -102,20 +109,24 @@ export function DiscourseRangeSelector() {
     [loaded, startRef, endRef, granularity],
   );
 
-  const setStart = (c: number, v: number) => setRange(`${c}:${v}`, endRef);
-  const setEnd = (c: number, v: number) => setRange(startRef, `${c}:${v}`);
+  const atChapter = (c: number, verse: number) => `${c}:${Math.min(verse, shape.get(c) ?? 1)}`;
+  // Every verse of a chapter, lettered ones in their places.
+  const verseRefs = (c: number) =>
+    [
+      ...Array.from({ length: shape.get(c) ?? 1 }, (_, i) => `${c}:${i + 1}`),
+      ...lettered.filter((ref) => parseRef(ref)?.chapter === c),
+    ].sort(compareRefs);
+  const verseOptions = (c: number) =>
+    verseRefs(c).map((ref) => (
+      <option key={ref} value={ref}>{refLabel(ref).slice(ref.indexOf(':') + 1)}</option>
+    ));
   const wholeBook = () => {
     if (!chapters.length) return;
-    const last = chapters[chapters.length - 1]!;
-    setRange(`${chapters[0]}:1`, `${last}:${shape.get(last) ?? 1}`);
+    setRange(verseRefs(chapters[0]!)[0]!, verseRefs(chapters[chapters.length - 1]!).at(-1)!);
   };
-  const wholeChapter = (c: number) => setRange(`${c}:1`, `${c}:${shape.get(c) ?? 1}`);
+  const wholeChapter = (c: number) => setRange(verseRefs(c)[0]!, verseRefs(c).at(-1)!);
 
-  const verseOptions = (c: number) =>
-    Array.from({ length: shape.get(c) ?? 1 }, (_, i) => i + 1);
-
-  const invalidRange =
-    start.c > end.c || (start.c === end.c && start.v > end.v);
+  const invalidRange = compareRefs(startAt, endAt) > 0;
 
   return (
     <div className="gnt-picker discourse-range">
@@ -154,10 +165,10 @@ export function DiscourseRangeSelector() {
             <span className="discourse-reflabel">From</span>
             <select
               aria-label="Start chapter"
-              value={start.c}
+              value={start.chapter}
               onChange={(e) => {
                 const c = Number(e.target.value);
-                setStart(c, Math.min(start.v, shape.get(c) ?? 1));
+                setRange(atChapter(c, start.verse), endRef);
               }}
             >
               {chapters.map((c) => (
@@ -167,22 +178,20 @@ export function DiscourseRangeSelector() {
             <span aria-hidden="true">:</span>
             <select
               aria-label="Start verse"
-              value={start.v}
-              onChange={(e) => setStart(start.c, Number(e.target.value))}
+              value={startAt}
+              onChange={(e) => setRange(e.target.value, endRef)}
             >
-              {verseOptions(start.c).map((v) => (
-                <option key={v} value={v}>{v}</option>
-              ))}
+              {verseOptions(start.chapter)}
             </select>
           </div>
           <div className="discourse-refrow" role="group" aria-label="End reference">
             <span className="discourse-reflabel">To</span>
             <select
               aria-label="End chapter"
-              value={end.c}
+              value={end.chapter}
               onChange={(e) => {
                 const c = Number(e.target.value);
-                setEnd(c, Math.min(end.v, shape.get(c) ?? 1));
+                setRange(startRef, atChapter(c, end.verse));
               }}
             >
               {chapters.map((c) => (
@@ -192,12 +201,10 @@ export function DiscourseRangeSelector() {
             <span aria-hidden="true">:</span>
             <select
               aria-label="End verse"
-              value={end.v}
-              onChange={(e) => setEnd(end.c, Number(e.target.value))}
+              value={endAt}
+              onChange={(e) => setRange(startRef, e.target.value)}
             >
-              {verseOptions(end.c).map((v) => (
-                <option key={v} value={v}>{v}</option>
-              ))}
+              {verseOptions(end.chapter)}
             </select>
           </div>
 

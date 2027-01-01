@@ -6,6 +6,8 @@ import {
   rangesOverlap,
   parseRef,
   refInRange,
+  normalizeTokenRef,
+  refLabel,
   isEnglishSentenceEnd,
   type EnglishBibleBook,
 } from '@/domain/discourse';
@@ -149,6 +151,12 @@ export function bookRefShape(docs: KrDocument[]): Map<number, number> {
   return maxVerse;
 }
 
+/** The Septuagint's lettered verses among a book's token refs. */
+export function letteredRefs(docs: KrDocument[]): string[] {
+  const refs = docs.flatMap((d) => d.tokens.map((t) => normalizeTokenRef(t.morphology?.extra?.ref)));
+  return [...new Set(refs.filter((ref) => ref.includes('+')))];
+}
+
 /** Chapter/verse shape of an English book, from its verse refs. */
 export function englishBookRefShape(book: EnglishBibleBook): Map<number, number> {
   const maxVerse = new Map<number, number>();
@@ -181,6 +189,14 @@ export function estimateUnitCount(
   for (const d of selected) {
     const r = rangeOfTitle(d.title);
     if (!r) continue;
+    // Title spans cannot count lettered verses: take this sentence's own refs.
+    if (letteredRefs([d]).length) {
+      for (const t of d.tokens) {
+        const ref = normalizeTokenRef(t.morphology?.extra?.ref);
+        if (ref && refInRange(ref, startRef, endRef)) verses.add(ref);
+      }
+      continue;
+    }
     const s = parseRef(r.start)!;
     const e = parseRef(r.end)!;
     // Count verses per chapter from the title span, clamped to the requested
@@ -259,7 +275,7 @@ export async function loadDiscourseRange(opts: {
       granularity,
     });
     if (!built.units.length) {
-      throw new Error(`No verses of ${book.name} fall in ${opts.startRef}–${opts.endRef}.`);
+      throw new Error(`No verses of ${book.name} fall in ${refLabel(opts.startRef)}–${refLabel(opts.endRef)}.`);
     }
     return built;
   }
@@ -277,7 +293,7 @@ export async function loadDiscourseRange(opts: {
     granularity,
   });
   if (!built.units.length) {
-    throw new Error(`No sentences of ${book.name} overlap ${opts.startRef}–${opts.endRef}.`);
+    throw new Error(`No sentences of ${book.name} overlap ${refLabel(opts.startRef)}–${refLabel(opts.endRef)}.`);
   }
   return built;
 }
