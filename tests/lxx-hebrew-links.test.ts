@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { linkVerse, plainGreek, type HebrewLinkWord, type LinkWord } from '@/io/lxxHebrewLinks';
+import { correctTags, linkLexicon, linkVerse, plainGreek, type HebrewLinkWord, type LinkWord } from '@/io/lxxHebrewLinks';
 import { hebrewLinkWords, maculaHebrewToDocuments } from '@/io/macula-hebrew';
 import { loadHebrewSwete } from '@/io/sweteHebrew';
 import { linkOfNode, linkedNodes, loadWordLinks } from '@/io/sweteLinks';
@@ -36,8 +36,8 @@ const shown = (g: LinkWord[], h: HebrewLinkWord[]) => {
 describe('linkVerse', () => {
   it('matches by form without accents, then by Strong’s number', () => {
     expect(plainGreek('Οὐρανὸν,')).toBe('ουρανον');
-    expect(shown(greek('ἀρχῇ/746 ἴδεν/3708'), hebrew('א=ἀρξῇ/746 ב=εἶδεν/3708'))).toEqual({
-      pairs: ['1=1 form', '2=2 strong'], greek: [], hebrew: [],
+    expect(shown(greek('ἀρχῇ/746 ἴδεν/3708 ἀπʼ/575'), hebrew('א=ἀρξῇ/746 ב=εἶδεν/3708 ג=ἀπὸ/575'))).toEqual({
+      pairs: ['1=1 form', '2=2 form', '3=3 strong'], greek: [], hebrew: [],
     });
   });
 
@@ -55,6 +55,27 @@ describe('linkVerse', () => {
     expect(shown(greek('γῆ καὶ καὶ φῶς'), hebrew('א=γῆ ו=καὶ ב=φῶς'))).toEqual({
       pairs: ['1=1 form', '3=4 form'], greek: [2, 3], hebrew: [2],
     });
+  });
+
+  it('uses a linked neighbour to tell repeated words apart', () => {
+    expect(shown(greek('ποιμαίνει με καὶ οὐδέν με'), hebrew('א=ποιμαίνει י=με')).pairs)
+      .toEqual(['1=1 form', '2=2 form']);
+  });
+
+  it('puts an article Hebrew does not have with its noun, but not before a preposition', () => {
+    expect(shown(greek('ὁ/3588 θεὸς/2316 τὸ/3588 ἐν/1722'), hebrew('א=θεὸς/2316 ב=ἐν/1722'))).toEqual({
+      pairs: ['1=1,2 form', '2=4 form'], greek: [3], hebrew: [],
+    });
+  });
+
+  it('links an untagged word by how the chapter tags it, unless that is rare or unclear', () => {
+    const tagged = (n: number, g: string, s: string): HebrewLinkWord[] =>
+      Array.from({ length: n }, (_, i) => ({ id: `${s}${i}`, verse: 'x', place: i + 1, form: 'ו', greek: g, greekStrong: s }));
+    const lexicon = linkLexicon([...tagged(5, 'καὶ', '2532'), ...tagged(1, 'αὐτοῦ', '846')]);
+    expect([...lexicon.get('ו')!]).toEqual(['2532']);
+    const pairs = (g: string) => linkVerse(greek(g), hebrew('א=γῆ ו ב=φῶς'), lexicon).groups.map((x) => `${x.hebrew[0]!.place}=${x.greek[0]!.place} ${x.by}`);
+    expect(pairs('γῆ/1093 καὶ/2532 φῶς/5457')).toEqual(['1=1 form', '2=2 lexicon', '3=3 form']);
+    expect(pairs('γῆ/1093 αὐτοῦ/846 φῶς/5457')).toEqual(['1=1 form', '3=3 form']);
   });
 
   it('follows a different word order', () => {
@@ -79,6 +100,26 @@ describe('linkVerse', () => {
     const out = linkVerse(g, hebrew('א=ποιμαίνει ב=ξλόης', 'PSA 23:1'));
     expect(out.groups.map((x) => [x.greek[0]!.verse, x.greek[0]!.place, x.hebrew[0]!.verse, x.hebrew[0]!.place]))
       .toEqual([['22:1', 1, 'PSA 23:1', 1], ['22:2', 1, 'PSA 23:1', 2]]);
+  });
+});
+
+describe('correctTags', () => {
+  const word = (parts: [string, string, string?, string?][]): HebrewLinkWord[] =>
+    parts.map(([form, kind, g, greekStrong], i) =>
+      ({ id: form, verse: 'ISA 53:7', place: i + 1, form, kind, written: '1', greek: g, greekStrong }));
+  const tags = (parts: Parameters<typeof word>[0]) => correctTags(word(parts)).map((w) => w.greek);
+
+  it('moves slipped tags to the part of their own kind', () => {
+    // "his mouth", Isaiah 53:7
+    expect(tags([['פי', 'noun', 'τὸ', '3588'], ['ו', 'pron', 'στόμα', '4750']])).toEqual(['στόμα', undefined]);
+    // "and from judgment", Isaiah 53:8
+    expect(tags([['ו', 'cj', 'ἡ', '3588'], ['מ', 'prep', 'κρίσις', '2920'], ['משפט', 'noun', 'αὐτοῦ', '846']]))
+      .toEqual([undefined, undefined, 'κρίσις']);
+  });
+
+  it('leaves sound tags alone', () => {
+    expect(tags([['ל', 'prep', 'τῷ', '3588'], ['אב', 'noun', 'πατρὶ', '3962'], ['ו', 'pron', 'αὐτοῦ', '846']]))
+      .toEqual(['τῷ', 'πατρὶ', 'αὐτοῦ']);
   });
 });
 

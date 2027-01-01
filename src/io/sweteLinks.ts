@@ -1,5 +1,5 @@
 import type { KrDocument } from '@/domain/schema';
-import { linkVerse, type LinkBasis, type LinkWord } from './lxxHebrewLinks';
+import { correctTags, linkLexicon, linkVerse, type LinkBasis, type LinkLexicon, type LinkWord } from './lxxHebrewLinks';
 import type { LxxVerseMap } from './lxxVerseMap';
 import { hebrewLinkWords } from './macula-hebrew';
 import { fetchChapterXml } from './ot';
@@ -79,12 +79,19 @@ export async function loadWordLinks(one: KrDocument, other: KrDocument): Promise
   ]);
   const wanted = hebrewVerses(hebrew).map((v) => `${v.code} ${v.verse}`);
   const chapters = new Map<string, Promise<ReturnType<typeof hebrewLinkWords>>>();
+  const lexicon: LinkLexicon = new Map();
   const hebrewWords = async (verse: string) => {
     const [, code, chapter] = /^(\S+) (\d+):/.exec(verse)!;
     const book = otBook(code!);
     if (!book || Number(chapter) > book.chapters) return [];
     const key = `${code} ${chapter}`;
-    if (!chapters.has(key)) chapters.set(key, fetchChapterXml(book, Number(chapter)).then(hebrewLinkWords));
+    if (!chapters.has(key)) chapters.set(key, fetchChapterXml(book, Number(chapter)).then((xml) => {
+      const verses = new Map([...hebrewLinkWords(xml)].map(([at, words]) => [at, correctTags(words)]));
+      for (const [word, usual] of linkLexicon([...verses.values()].flat())) {
+        lexicon.set(word, new Set([...(lexicon.get(word) ?? []), ...usual]));
+      }
+      return verses;
+    }));
     return (await chapters.get(key)!).get(verse) ?? [];
   };
 
@@ -105,7 +112,7 @@ export async function loadWordLinks(one: KrDocument, other: KrDocument): Promise
     const { verses, keys } = greekWords(trees, new Set(pairs.flatMap((p) => p.greek)));
     for (const pair of pairs) {
       const hebrewSide = (await Promise.all(pair.hebrew.sort(inOrder).map(hebrewWords))).flat();
-      const { groups } = linkVerse(pair.greek.sort(inOrder).flatMap((ref) => verses.get(ref) ?? []), hebrewSide);
+      const { groups } = linkVerse(pair.greek.sort(inOrder).flatMap((ref) => verses.get(ref) ?? []), hebrewSide, lexicon);
       for (const group of groups) {
         const g = group.greek.map((w) => ({ key: keys.get(w.id)!, form: w.form }));
         const h = group.hebrew.map((w) => ({ key: `t_${w.id}`, form: w.form }));

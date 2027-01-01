@@ -257,6 +257,7 @@ export function hebrewLinkWords(xml: string): Map<string, HebrewLinkWord[]> {
     list.push({
       id, verse, place: list.length + 1, form: (w.textContent ?? '').trim(),
       strong: text('strongnumberx'), greek: text('greek'), greekStrong: text('greekstrong'),
+      kind: text('class'), written: (w.getAttribute('ref') ?? '').split('!')[1],
     });
   }
   return verses;
