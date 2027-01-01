@@ -183,6 +183,20 @@ function OutlineRow({
           </span>
         )}
         {node.label && <span className="ob-label">{node.label}</span>}
+        {node.connector && (
+          <span
+            className={`ob-text connector${node.connector.nodeId && node.connector.nodeId === selectedId ? ' selected' : ''}`}
+            // The connecting word is a word of the text like any other: it opens its
+            // own details rather than its clause's.
+            onClick={(e) => {
+              if (!node.connector?.nodeId) return;
+              e.stopPropagation();
+              onSelect(node.connector.nodeId);
+            }}
+          >
+            {node.connector.text}
+          </span>
+        )}
         {node.text ? (
           <span
             className={`ob-text${node.implied ? ' implied' : ''}${hl ? ' highlighted' : ''}`}

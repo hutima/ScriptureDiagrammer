@@ -2,8 +2,8 @@ import type { Relation, SyntaxNode } from '@/domain/schema';
 import { childRelations, getNode, nodeText } from '@/domain/model';
 import { LAYOUT } from '../constants';
 import type { DiagramElement, LineElement } from '../types';
-import { isHeadlessCoordinateClause, isInfinitival, subtreeMinIndex } from './classify';
-import { coordinatorMarks, reserveJoinSpans } from './coordinators';
+import { connectorLabel, isHeadlessCoordinateClause, isInfinitival, subtreeMinIndex } from './classify';
+import { coordinatorMarks, layoutMember, reserveJoinSpans, withConnectorLabel } from './coordinators';
 import { blockAscent } from './geometry';
 import { eid, line, translate } from './primitives';
 import type { Block, Ctx } from './types';
@@ -20,13 +20,13 @@ import type { Block, Ctx } from './types';
  */
 export function drawInfinitive(
   ctx: Ctx,
-  rel: { id: string; dependentId: string },
+  rel: { id: string; dependentId: string; label?: string; labelNodeId?: string },
   attachX: number,
   topY: number,
   seen: Set<string>,
   out: DiagramElement[],
 ): { right: number; bottom: number } {
-  const block = ctx.layoutNode(ctx, rel.dependentId, seen);
+  const block = withConnectorLabel(ctx, rel, ctx.layoutNode(ctx, rel.dependentId, seen));
   const oTop = topY + blockAscent(block);
   const objX = attachX + LAYOUT.diagRun;
   const endX = objX + block.wordLeft;
@@ -61,8 +61,8 @@ export function infinitiveMark(wordW: number): LineElement[] {
 function collectInfinitiveFork(
   ctx: Ctx,
   clauseId: string,
-): { members: string[]; coords: { text: string; nodeId: string }[]; leadRels: Relation[] } | null {
-  const members: { id: string; idx: number }[] = [];
+): { members: Relation[]; coords: { text: string; nodeId: string }[]; leadRels: Relation[] } | null {
+  const members: { rel: Relation; idx: number }[] = [];
   const coords: { text: string; nodeId: string; idx: number }[] = [];
   const leadRels: Relation[] = [];
   let ok = true;
@@ -73,9 +73,11 @@ function collectInfinitiveFork(
         const text = nodeText(ctx.doc, getNode(ctx.doc.syntax, r.dependentId)!) || '';
         if (text) coords.push({ text, nodeId: r.dependentId, idx: subtreeMinIndex(ctx, r.dependentId) });
       } else if (r.type === 'conjunct') {
-        if (isHeadlessCoordinateClause(ctx, r.dependentId)) visit(r.dependentId);
+        // A nested wrapper with a connector of its own needs the spine, which
+        // has a place to write it.
+        if (isHeadlessCoordinateClause(ctx, r.dependentId) && !connectorLabel(ctx, r)) visit(r.dependentId);
         else if (isInfinitival(ctx, r.dependentId))
-          members.push({ id: r.dependentId, idx: subtreeMinIndex(ctx, r.dependentId) });
+          members.push({ rel: r, idx: subtreeMinIndex(ctx, r.dependentId) });
         else ok = false; // a non-infinitive member → not a fork
       } else {
         leadRels.push(r);
@@ -89,7 +91,7 @@ function collectInfinitiveFork(
   // Lead words read left-to-right as written, like the spine's lead stub.
   leadRels.sort((a, b) => subtreeMinIndex(ctx, a.dependentId) - subtreeMinIndex(ctx, b.dependentId));
   return {
-    members: members.map((m) => m.id),
+    members: members.map((m) => m.rel),
     coords: coords.map((c) => ({ text: c.text, nodeId: c.nodeId })),
     leadRels,
   };
@@ -108,11 +110,16 @@ const FORK_MEMBER_MAX = 190;
  * Returns null when a member is too heavy to fork cleanly, so the caller falls
  * back to the vertical spine.
  */
-export function layoutInfinitiveFork(ctx: Ctx, clause: SyntaxNode, seen: Set<string>): Block | null {
+export function layoutInfinitiveFork(ctx: Ctx, clause: SyntaxNode, outerSeen: Set<string>): Block | null {
   const collected = collectInfinitiveFork(ctx, clause.id);
   if (!collected) return null;
   const { members, coords, leadRels } = collected;
-  const arms = members.map((id) => ctx.layoutNode(ctx, id, seen));
+  // Measure on a COPY of `seen`: giving up after the arms had been marked seen
+  // left the spine nothing to draw, and every clause of the coordination vanished
+  // (Acts 1:4 "μὴ χωρίζεσθαι ἀλλὰ περιμένειν …").
+  const seen = new Set(outerSeen);
+  coords.forEach((c) => seen.add(c.nodeId));
+  const arms = members.map((r) => layoutMember(ctx, r, seen));
   if (arms.some((m) => m.height + blockAscent(m) > FORK_MEMBER_MAX)) return null;
 
   const gap = LAYOUT.coordMemberGap * ctx.vScale + LAYOUT.dividerUp;
@@ -171,6 +178,7 @@ export function layoutInfinitiveFork(ctx: Ctx, clause: SyntaxNode, seen: Set<str
     elements.push(line(eid(), prong, lineY, prong, topY, 'dashed', 'stem'));
   }
 
+  seen.forEach((id) => outerSeen.add(id));
   return {
     width,
     height: botY + arms[arms.length - 1]!.height,

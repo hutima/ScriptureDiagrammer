@@ -1,5 +1,5 @@
 import { LAYOUT } from '../constants';
-import { measureText } from '../measure';
+import { measureText, SMALL_FONT } from '../measure';
 import type { SyntaxNode } from '@/domain/schema';
 import type { DiagramElement, GrammarTone, LineElement, TextElement } from '../types';
 import type { Block } from './types';
@@ -162,6 +162,22 @@ export function wordText(
     nodeId: node.id,
     tone,
   };
+}
+
+/** Several small words side by side, the row centred on `x`. */
+export function wordsInRow(
+  words: { text: string; nodeId: string; relationId?: string }[],
+  x: number,
+  y: number,
+): TextElement[] {
+  const GAP = 5;
+  const widths = words.map((w) => measureText(w.text, SMALL_FONT));
+  let left = x - (widths.reduce((s, w) => s + w, 0) + GAP * (words.length - 1)) / 2;
+  return words.map((w, i) => {
+    const el = smallText(eid(), left + widths[i]! / 2, y, w.text, 'middle', w.relationId, w.nodeId);
+    left += widths[i]! + GAP;
+    return el;
+  });
 }
 
 export function smallText(

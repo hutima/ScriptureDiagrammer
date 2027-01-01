@@ -5,26 +5,21 @@ import { measureText, SMALL_FONT } from '../measure';
 import type { DiagramElement } from '../types';
 import {
   BASELINE_COMPLEMENTS,
+  connectorLabel,
   firstTokenPos,
   isClauseChild,
-  isDiagonalCoordination,
   isDiagonalLeaf,
-  isDiagonalModifier,
   isInfinitival,
   isWordCoordination,
-  ppConjunctRels,
-  prepObjectId,
-  showLabel,
   subtreeMinIndex,
   wordConjunctRels,
 } from './classify';
-import { coordinatorMarks, reserveJoinSpans } from './coordinators';
+import { coordinatorMarks, reserveJoinSpans, withConnectorLabel } from './coordinators';
 import {
   isPerVerbCompound,
   layoutCompoundPredicate,
   layoutCoordination,
 } from './coordination';
-import { drawDiagonalCoordination, drawDiagonalModifier } from './diagonal';
 import {
   blockAscent,
   clearStemX,
@@ -33,10 +28,10 @@ import {
   spineBarBottom,
   leadStemClearShift,
 } from './geometry';
-import { drawInfinitive, layoutInfinitiveFork } from './infinitives';
+import { layoutInfinitiveFork } from './infinitives';
 import { BandPacker } from './packing';
 import { layoutDiscourse } from './discourse';
-import { drawPp, drawPpCoordination } from './prepositions';
+import { drawHanging } from './prepositions';
 import { eid, emptyBlock, impliedBlock, line, smallText, translate } from './primitives';
 import { layoutHead } from './word';
 import type { Block, Ctx } from './types';
@@ -75,7 +70,7 @@ export function stackClauses(
   laidRels.forEach(({ r, block }, i) => {
     // A subordinator label (ὅτι, ἵνα, καθὼς…) rides the connector; lengthen it so
     // the label fits between the stem and the clause word instead of colliding.
-    const labelled = r.label && showLabel(ctx, r.dependentId);
+    const labelled = connectorLabel(ctx, r);
     const indent = labelled
       ? Math.max(LAYOUT.spineIndent, measureText(r.label!, SMALL_FONT) + 14)
       : LAYOUT.spineIndent;
@@ -151,8 +146,14 @@ function layoutClauseSpine(
   const isCorrelative = allCoordRels.length === memberRels.length && memberRels.length >= 2;
   const introCoordRels = isCorrelative
     ? []
-    : allCoordRels.filter((r) => subtreeMinIndex(ctx, r.dependentId) < firstMemberIndex);
+    : allCoordRels.filter(
+        // One carrying a modifier of its own cannot ride the bar either.
+        (r) =>
+          subtreeMinIndex(ctx, r.dependentId) < firstMemberIndex ||
+          childRelations(ctx.doc.syntax, r.dependentId).length > 0,
+      );
   const spineCoordRels = allCoordRels.filter((r) => !introCoordRels.includes(r));
+  spineCoordRels.forEach((r) => seen.add(r.dependentId));
   const coordTexts = spineCoordRels
     .map((r) => ({
       text: nodeText(ctx.doc, getNode(ctx.doc.syntax, r.dependentId)!) || '',
@@ -208,6 +209,7 @@ function layoutClauseSpine(
 
   const elements: DiagramElement[] = [];
   const verbYs: number[] = [];
+  const gapTops: number[] = [];
   let cursorTop = 0;
   let right = 0;
   let bottom = 0;
@@ -229,7 +231,7 @@ function layoutClauseSpine(
     // coordination bar in the JOIN above this clause — the line that ties the
     // members together — so it reads as the link between them. (The first member
     // has nothing above it to join, so its connector keeps a short left stub.)
-    if (r.label && showLabel(ctx, r.dependentId)) {
+    if (connectorLabel(ctx, r)) {
       if (i > 0) {
         const thisTop = y - blockAscent(block);
         // Centre the connector on the VISUALLY CLEAR segment of the dashed bar —
@@ -272,7 +274,7 @@ function layoutClauseSpine(
         // label clears it rather than landing on top of it.
         const gapCoord = coordAtJoin[i - 1];
         if (gapCoord) {
-          const coordY = (gapTop + y - LAYOUT.fontSize) / 2;
+          const coordY = (gapTops[i - 1]! + y - LAYOUT.fontSize) / 2;
           const cw = measureText(gapCoord, SMALL_FONT);
           if (coordY + cw / 2 > gapTop && coordY - cw / 2 < thisTop) {
             clearTop = Math.max(clearTop, Math.min(coordY + cw / 2, thisTop));
@@ -301,6 +303,7 @@ function layoutClauseSpine(
       }
     }
     verbYs.push(y);
+    gapTops.push(y + (spineBarBottom(block) ?? 0));
     right = Math.max(right, blockX + block.width);
     bottom = Math.max(bottom, y + block.height);
     // Inter-clause spacing is decided HERE, from the laid-out blocks — so the
@@ -329,7 +332,7 @@ function layoutClauseSpine(
   // a καὶ in each gap, not "καὶ καὶ" stacked in the first), at the visual middle of
   // that gap — the bar runs down the clear verb column (modifiers hang off to the
   // right), so the join reads centred in the clear band between the two main lines.
-  elements.push(...coordinatorMarks(coordTexts, verbYs, verbAlignX));
+  elements.push(...coordinatorMarks(coordTexts, verbYs, verbAlignX, undefined, gapTops));
 
   // Introductory words (a sentence-initial particle, a stray conjunction) lead
   // the construction on a short horizontal stub above the top of the spine,
@@ -337,7 +340,7 @@ function layoutClauseSpine(
   // that introduces the whole compound rather than joining two of its members.
   if (leadRels.length) {
     const GAPW = 10;
-    const blocks = leadRels.map((r) => ctx.layoutNode(ctx, r.dependentId, seen));
+    const blocks = leadRels.map((r) => withConnectorLabel(ctx, r, ctx.layoutNode(ctx, r.dependentId, seen)));
     const totalW = blocks.reduce((s, b) => s + b.width, 0) + GAPW * Math.max(0, blocks.length - 1);
     // Sit ABOVE the first member's full height (a tall member — e.g. a compound
     // predicate whose upper verb rises well above its baseline — would otherwise
@@ -443,6 +446,10 @@ export function layoutClause(ctx: Ctx, clause: SyntaxNode, seen: Set<string>): B
   // tied together as a coordination.
   if (clause.clauseType === 'discourse') return layoutDiscourse(ctx, clause, seen, rels);
 
+  // A fork this clause is a member of has hoisted the conjunction that joins it on
+  // ("… καὶ ἐγκρατείας καὶ τοῦ κρίματος τοῦ μέλλοντος"); don't write it again here.
+  rels = rels.filter((r) => !(r.type === 'coordinator' && seen.has(r.dependentId)));
+
   // Prefer a REAL filler over an implied placeholder for the subject / predicate:
   // once the actual word is defined, the implied "(subject)"/"(verb)" should stop
   // being drawn (the model normalizer removes it for typed/imported docs; this
@@ -491,7 +498,11 @@ export function layoutClause(ctx: Ctx, clause: SyntaxNode, seen: Set<string>): B
       ? stripLeadingImputedPronoun(nodeText(ctx.doc, verbNode), impliedSubjectLabel)
       : undefined;
   const verbBlock = verbNode
-    ? layoutHead(ctx, verbNode, seen, true, false, undefined, strippedVerbText)
+    ? withConnectorLabel(
+        ctx,
+        predicateRel!,
+        layoutHead(ctx, verbNode, seen, true, false, undefined, strippedVerbText),
+      )
     : impliedBlock('(verb)');
 
   // A subjectless NONFINITE clause — a bare participle/infinitive (an adverbial
@@ -531,7 +542,7 @@ export function layoutClause(ctx: Ctx, clause: SyntaxNode, seen: Set<string>): B
       ? emptyBlock() // drawn as a pedestal below, not inline
       : subjectNode && isWordCoordination(ctx, subjectNode)
         ? layoutCoordination(ctx, subjectNode, seen, true)
-        : ctx.layoutNode(ctx, subjectRel.dependentId, seen);
+        : withConnectorLabel(ctx, subjectRel, ctx.layoutNode(ctx, subjectRel.dependentId, seen));
 
   // Complements live under the verb node but render on the baseline. A WORD
   // complement sits directly on the line; a CLAUSE complement (a noun clause as
@@ -550,7 +561,7 @@ export function layoutClause(ctx: Ctx, clause: SyntaxNode, seen: Set<string>): B
   const complementRels = verbRels.filter(isBaselineComplement);
   const complementBlocks = complementRels.map((r) => ({
     rel: r,
-    block: ctx.layoutNode(ctx, r.dependentId, seen),
+    block: withConnectorLabel(ctx, r, ctx.layoutNode(ctx, r.dependentId, seen)),
   }));
 
   // Compact clause complements → pedestals; the rest defer to the stem below.
@@ -648,9 +659,14 @@ export function layoutClause(ctx: Ctx, clause: SyntaxNode, seen: Set<string>): B
     // following it. Its body sits ABOVE the baseline, so it adds no below-line
     // height (its extent is reserved as ascent wherever this clause is placed).
     const block = ctx.layoutNode(ctx, subjectRel!.dependentId, seen);
+    // The word introducing the clause — most often the article that makes it a
+    // noun (ὁ λεγόμενος) — rides the riser, as on a complement's pedestal. The
+    // riser grows by a row so the word stands clear of the clause's own modifiers.
+    const label = connectorLabel(ctx, subjectRel!);
+    const labelRow = label ? LAYOUT.smallFontSize + 4 : 0;
     const baseY = -(
       LAYOUT.pedestalFootRise +
-      Math.max(block.height + LAYOUT.pedestalGap, LAYOUT.pedestalMinRiser)
+      Math.max(block.height + LAYOUT.pedestalGap + labelRow, LAYOUT.pedestalMinRiser)
     );
     elements.push(...translate(block, 0, baseY));
     // Stand the foot under the substantive's HEAD (its participle/verb, exposed as
@@ -670,6 +686,11 @@ export function layoutClause(ctx: Ctx, clause: SyntaxNode, seen: Set<string>): B
     elements.push(line(eid(), connectX + LAYOUT.pedestalFootHalf, 0, connectX, apexY, 'solid', 'stem'));
     elements.push(line(eid(), connectX, apexY, connectX, riserTop, 'solid', 'stem', undefined, subjectRel?.id));
     x = Math.max(block.width, connectX + LAYOUT.pedestalFootHalf);
+    if (label) {
+      const labelX = connectX + 5;
+      elements.push(smallText(eid(), labelX, apexY - 5, label, 'start', subjectRel!.id, subjectRel!.labelNodeId));
+      x = Math.max(x, labelX + measureText(label, SMALL_FONT) + 4);
+    }
     divX = x;
     // Main line under the pedestal, out to the subject|predicate cross.
     elements.push(line(eid(), 0, 0, divX, 0, 'solid', 'baseline'));
@@ -751,63 +772,11 @@ export function layoutClause(ctx: Ctx, clause: SyntaxNode, seen: Set<string>): B
 
   // Draw one hanging modifier whose diagonal/stem meets the baseline at
   // `attachX`; returns the rightmost x it reached and where the next sibling
-  // should attach. Three shapes: a prepositional phrase (prep on the slant,
-  // object on a baseline below), a closed-class leaf written along its slant,
-  // or a noun phrase on its own stem-hung baseline.
-  const drawHanging = (
-    r: { id: string; type: SyntacticRole; dependentId: string; label?: string },
-    attachX: number,
-  ): { right: number; next: number; footRight: number } => {
-    if (isInfinitival(ctx, r.dependentId)) {
-      // Infinitive phrase: empty diagonal down to its own horizontal baseline.
-      const ext = drawInfinitive(ctx, r, attachX, belowTop, seen, elements);
-      belowMaxBottom = Math.max(belowMaxBottom, ext.bottom);
-      return { right: ext.right, next: ext.right + LAYOUT.dependentGap, footRight: attachX };
-    }
-    const objId = prepObjectId(ctx, r);
-    const ppConj = objId ? ppConjunctRels(ctx, r.dependentId) : [];
-    if (objId && ppConj.length) {
-      // Coordinated adverbial PPs hanging from the verb ("ἐν … καὶ ἐπὶ …"): draw
-      // every conjunct PP, joined by the coordinator, not just the first. Each
-      // conjunct's slant hangs from its own foot spread rightward, so report the
-      // rightmost foot — the baseline must reach it or the later slants float.
-      const ext = drawPpCoordination(ctx, r, objId, ppConj, attachX, belowTop, seen, elements);
-      belowMaxBottom = Math.max(belowMaxBottom, ext.bottom);
-      return { right: ext.right, next: ext.right + LAYOUT.dependentGap, footRight: ext.footRight };
-    }
-    if (objId) {
-      // Preposition on the slant, object on a baseline below. The slant drops
-      // deeper by the object's ascent so a COORDINATED object (ἀπὸ Θεοῦ … καὶ
-      // Κυρίου …) whose upper conjunct rises above its baseline doesn't land back
-      // on the main line.
-      const ext = drawPp(ctx, r.dependentId, objId, r.id, attachX, belowTop, seen, elements);
-      belowMaxBottom = Math.max(belowMaxBottom, ext.bottom);
-      return { right: ext.right, next: ext.right + LAYOUT.dependentGap, footRight: attachX };
-    }
-    if (r.type !== 'conjunct' && isDiagonalCoordination(ctx, r.dependentId)) {
-      const ext = drawDiagonalCoordination(ctx, r.dependentId, attachX, elements);
-      belowMaxBottom = Math.max(belowMaxBottom, ext.bottom);
-      return { right: ext.right, next: ext.right + LAYOUT.dependentGap, footRight: ext.footRight };
-    }
-    if (r.type !== 'conjunct' && isDiagonalModifier(ctx, r.dependentId)) {
-      const node2 = getNode(ctx.doc.syntax, r.dependentId)!;
-      const ext = drawDiagonalModifier(ctx, node2, attachX, 0, r.id, elements);
-      belowMaxBottom = Math.max(belowMaxBottom, ext.bottom);
-      return { right: ext.right, next: ext.right + LAYOUT.dependentGap, footRight: attachX };
-    }
-    const block = ctx.layoutNode(ctx, r.dependentId, seen);
-    const oTop = belowTop + blockAscent(block);
-    const objX = attachX + LAYOUT.diagRun;
-    elements.push(...translate(block, objX, oTop));
-    elements.push(
-      line(eid(), attachX, 0, objX + block.wordLeft, oTop, 'solid', 'stem', undefined, r.id),
-    );
-    if (r.label && showLabel(ctx, r.dependentId)) {
-      elements.push(smallText(eid(), attachX + 4, oTop - 6, r.label, 'start', r.id));
-    }
-    belowMaxBottom = Math.max(belowMaxBottom, oTop + block.height);
-    const right = objX + block.width;
-    return { right, next: right + LAYOUT.dependentGap, footRight: attachX };
+  // should attach (see `drawHanging` for the shapes).
+  const hang = (r: Relation, attachX: number): { right: number; next: number; footRight: number } => {
+    const ext = drawHanging(ctx, r, attachX, belowTop, seen, elements);
+    belowMaxBottom = Math.max(belowMaxBottom, ext.bottom);
+    return ext;
   };
 
   // Verb modifiers, beneath the verb. Narrow leaves (the article) first so they
@@ -816,8 +785,12 @@ export function layoutClause(ctx: Ctx, clause: SyntaxNode, seen: Set<string>): B
     .filter(
       (r) =>
         !isBaselineComplement(r) &&
-        r.type !== 'conjunct' &&
-        r.type !== 'coordinator' &&
+        // Conjunct verbs are arms of the predicate fork — when there is one. A
+        // predicate that is itself a clause has none, so its conjuncts hang here.
+        !(r.type === 'conjunct' && verbIsCoord) &&
+        // A coordinator belongs to the predicate fork, which has claimed it; one on
+        // a verb with no fork ("καὶ ἑωράκασιν …") hangs beneath the verb.
+        !(r.type === 'coordinator' && seen.has(r.dependentId)) &&
         (!isClauseChild(ctx, r.dependentId) || isInfinitival(ctx, r.dependentId)),
     )
     .sort((a, b) => Number(!isDiagonalLeaf(ctx, a.dependentId)) - Number(!isDiagonalLeaf(ctx, b.dependentId)));
@@ -914,7 +887,7 @@ export function layoutClause(ctx: Ctx, clause: SyntaxNode, seen: Set<string>): B
   let vCursor = verbX0 + (predBlock.wordRight || predBlock.width) - (verbIsCoord ? 0 : LAYOUT.wordPadX);
   [...verbMods, ...verbHungAdjuncts].forEach((r) => {
     vModFootRight = Math.max(vModFootRight, vCursor);
-    const { right, next, footRight } = drawHanging(r, vCursor);
+    const { right, next, footRight } = hang(r, vCursor);
     // A coordinated modifier (PP or diagonal) spreads several slant feet rightward;
     // count the rightmost so the baseline extension below reaches every foot.
     vModFootRight = Math.max(vModFootRight, footRight);
@@ -1120,8 +1093,9 @@ export function layoutClause(ctx: Ctx, clause: SyntaxNode, seen: Set<string>): B
     // The riser up to the embedded clause.
     elements.push(line(eid(), connectX, apexY, connectX, riserTop, 'solid', 'stem', undefined, rel.id));
     // The connecting word (that / ὅτι / ἵνα) rides the riser.
-    if (rel.label && showLabel(ctx, rel.dependentId)) {
-      elements.push(smallText(eid(), connectX + 5, (apexY + riserTop) / 2, rel.label, 'start', rel.id, rel.labelNodeId));
+    const label = connectorLabel(ctx, rel);
+    if (label) {
+      elements.push(smallText(eid(), connectX + 5, (apexY + riserTop) / 2, label, 'start', rel.id, rel.labelNodeId));
     }
     x = baseStart + block.width;
     const shift = packSlice(lenBefore, sepX);
@@ -1217,7 +1191,7 @@ export function layoutClause(ctx: Ctx, clause: SyntaxNode, seen: Set<string>): B
     const railBefore = railRight;
     const maxRightBefore = maxRight;
     railRight = Math.max(railRight, bx);
-    const { right, next, footRight } = drawHanging(r, bx);
+    const { right, next, footRight } = hang(r, bx);
     // A coordinated adjunct spreads several feet rightward; carry the baseline out
     // to the rightmost so no slant hangs from empty space.
     railRight = Math.max(railRight, footRight);

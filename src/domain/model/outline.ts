@@ -1,5 +1,5 @@
-import type { KrDocument, SyntacticRole, SyntaxNode } from '@/domain/schema';
-import { childRelations, getNode, nodeText } from './queries';
+import type { KrDocument, Relation, SyntacticRole, SyntaxNode } from '@/domain/schema';
+import { childRelations, connectorWord, getNode, nodeText } from './queries';
 
 /**
  * Build the clause + phrase hierarchy as a nested OUTLINE — the data behind the
@@ -58,6 +58,9 @@ export interface OutlineNode {
   /** The node's own words (Greek), or its display label if implied. */
   text: string;
   implied: boolean;
+  /** The word that introduces this row (ὅτι, ἵνα, an article making a clause a
+   *  noun), which the parse keeps on the connection rather than in the tree. */
+  connector?: { text: string; nodeId?: string };
   /** A low-confidence (ambiguous) incoming relation. */
   tentative: boolean;
   children: OutlineNode[];
@@ -89,8 +92,7 @@ export function buildOutline(doc: KrDocument): OutlineNode | undefined {
 
   const walk = (
     nodeId: string,
-    relType: SyntacticRole | undefined,
-    tentative: boolean,
+    rel: Relation | undefined,
     seen: Set<string>,
   ): OutlineNode | undefined => {
     if (seen.has(nodeId)) return undefined;
@@ -100,25 +102,20 @@ export function buildOutline(doc: KrDocument): OutlineNode | undefined {
     const kids = childRelations(doc.syntax, nodeId)
       .map((r) => ({ r, mi: minIndex(doc, r.dependentId, new Set()) }))
       .sort((a, b) => a.mi - b.mi)
-      .map(({ r }) =>
-        walk(
-          r.dependentId,
-          r.type,
-          r.provenance?.source === 'inferred' && r.provenance.confidence === 'low',
-          seen,
-        ),
-      )
+      .map(({ r }) => walk(r.dependentId, r, seen))
       .filter((n): n is OutlineNode => Boolean(n));
+    const connector = rel && connectorWord(doc, rel);
     return {
       id: node.id,
       kind: node.kind,
-      label: labelFor(node, relType),
+      label: labelFor(node, rel?.type),
       text: nodeText(doc, node) || (node.implied ? node.label ?? '' : ''),
       implied: Boolean(node.implied),
-      tentative,
+      ...(connector ? { connector: { text: connector, nodeId: rel.labelNodeId } } : {}),
+      tentative: rel?.provenance?.source === 'inferred' && rel.provenance.confidence === 'low',
       children: kids,
     };
   };
 
-  return walk(root.id, undefined, false, new Set());
+  return walk(root.id, undefined, new Set());
 }

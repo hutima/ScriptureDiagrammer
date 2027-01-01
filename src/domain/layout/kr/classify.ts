@@ -1,5 +1,5 @@
 import type { SyntacticRole, SyntaxNode } from '@/domain/schema';
-import { childRelations, getNode, nodeText } from '@/domain/model';
+import { childRelations, connectorWord, getNode } from '@/domain/model';
 import { nodeTone } from '../tone';
 import type { GrammarTone } from '../types';
 import type { Ctx } from './types';
@@ -137,7 +137,11 @@ export function isDiagonalCoordination(ctx: Ctx, nodeId: string): boolean {
     (r) => r.type === 'conjunct' || r.type === 'coordinator' || isDiagonalModifier(ctx, r.dependentId),
   );
   if (!headLight) return false;
-  // Each conjunct must likewise be a pure diagonal modifier (no heavy children).
+  // Each conjunct must likewise be a pure diagonal modifier (no heavy children) —
+  // and a word: a CLAUSE conjunct cannot be written along a slant at all.
+  if (childRelations(ctx.doc.syntax, nodeId).some((r) => r.type === 'conjunct' && isClauseChild(ctx, r.dependentId))) {
+    return false;
+  }
   return conj.every((r) => isDiagonalModifier(ctx, r.dependentId));
 }
 
@@ -219,15 +223,12 @@ export function firstTokenPos(ctx: Ctx, node: SyntaxNode): string | undefined {
   return tid ? ctx.doc.tokens.find((t) => t.id === tid)?.pos : undefined;
 }
 
-/**
- * Show a connector label only when it adds information — i.e. the dependent is
- * a clause or an implied/empty element. For a normal word the label would just
- * duplicate the word already drawn (e.g. a preposition), so it is suppressed.
- */
-export function showLabel(ctx: Ctx, nodeId: string): boolean {
-  const node = getNode(ctx.doc.syntax, nodeId);
-  if (!node) return true;
-  return node.kind === 'clause' || Boolean(node.implied) || nodeText(ctx.doc, node) === '';
+/** The connector label to draw for `rel`, if any — see `connectorWord`. */
+export function connectorLabel(
+  ctx: Ctx,
+  rel: { dependentId: string; label?: string; labelNodeId?: string },
+): string | undefined {
+  return connectorWord(ctx.doc, rel);
 }
 
 /** A node's grammar tone when the colour overlay is on (else none — plain ink). */

@@ -7,24 +7,16 @@ import {
   BASELINE_COMPLEMENTS,
   ELISION_MARK,
   isClauseChild,
-  isDiagonalCoordination,
-  isDiagonalModifier,
-  isInfinitival,
   isWordCoordination,
-  ppConjunctRels,
-  prepObjectId,
   subtreeMinIndex,
   wordConjunctRels,
   wordTone,
-  showLabel,
 } from './classify';
-import { coordinatorMarks, coordinatorTexts, reserveJoinSpans } from './coordinators';
-import { drawDiagonalCoordination, drawDiagonalModifier } from './diagonal';
-import { drawInfinitive } from './infinitives';
-import { drawPp, drawPpCoordination } from './prepositions';
+import { claimCoordinators, claimJoiners, coordinatorMarks, layoutMember, reserveJoinSpans, withConnectorLabel } from './coordinators';
+import { drawHanging } from './prepositions';
 import { blockAscent, pedestalRoom } from './geometry';
 import { elementRects } from './packing';
-import { eid, line, smallText, translate, wordText } from './primitives';
+import { eid, line, translate, wordText } from './primitives';
 import type { Block, Ctx } from './types';
 import { layoutHead } from './word';
 
@@ -74,8 +66,8 @@ export function layoutCoordination(
   // out as a stray modifier slant. Order: head first, then per conjunct — so a
   // correlative pair lines up top-with-top with the members.
   const coords = [
-    ...coordinatorTexts(ctx, node.id),
-    ...conjunctRels.flatMap((r) => coordinatorTexts(ctx, r.dependentId)),
+    ...claimCoordinators(ctx, node.id, seen),
+    ...conjunctRels.flatMap((r) => claimJoiners(ctx, r, seen)),
   ];
 
   // An apposition on the head node splits two ways by surface order. A SUMMARY
@@ -99,7 +91,7 @@ export function layoutCoordination(
   // below), so an inline appositive on the head still lays out with its member.
   const members: Block[] = [
     layoutHead(ctx, node, seen, false, true, new Set(summaryApposRels.map((r) => r.id))),
-    ...conjunctRels.map((r) => ctx.layoutNode(ctx, r.dependentId, seen)),
+    ...conjunctRels.map((r) => layoutMember(ctx, r, seen)),
   ];
 
   // Stack the members top-to-bottom, leaving room for each one's own depth AND
@@ -326,6 +318,15 @@ export function layoutCoordination(
  * the right junction (wordLeft = 0, wordRight = width); members straddle the line.
  */
 /**
+ * The further verbs of a compound predicate. A conjunct that heads conjuncts of
+ * its own ("A καὶ B" where B is itself "B καὶ C") contributes them too, as more
+ * arms of the one fork — an arm has no room for a second fork inside it.
+ */
+function verbConjunctRels(ctx: Ctx, nodeId: string): Relation[] {
+  return wordConjunctRels(ctx, nodeId).flatMap((r) => [r, ...verbConjunctRels(ctx, r.dependentId)]);
+}
+
+/**
  * Whether a compound predicate's CONJUNCT verbs carry their OWN complements. If
  * so each arm must be drawn with its own objects (an open fork — "God exalted
  * HIM and gave HIM the name"), rather than collapsed around one shared object
@@ -333,9 +334,9 @@ export function layoutCoordination(
  * head verb's complements (they live in the arms) — see `verbSelfContained`.
  */
 export function isPerVerbCompound(ctx: Ctx, verbNode: SyntaxNode): boolean {
-  return wordConjunctRels(ctx, verbNode.id).some((r) =>
-    childRelations(ctx.doc.syntax, r.dependentId).some(
-      (c) => c.type !== 'conjunct' && c.type !== 'coordinator',
+  return verbConjunctRels(ctx, verbNode.id).some((r) =>
+    childRelations(ctx.doc.syntax, r.dependentId).some((c) =>
+      c.type === 'conjunct' ? isClauseChild(ctx, c.dependentId) : c.type !== 'coordinator',
     ),
   );
 }
@@ -354,7 +355,12 @@ export function layoutPredicateArm(ctx: Ctx, verbNode: SyntaxNode, seen: Set<str
   elements.push(wordText(eid(), wordW / 2, -LAYOUT.textRise, text, 'middle', verbNode, wordTone(ctx, verbNode)));
 
   const rels = childRelations(ctx.doc.syntax, verbNode.id).filter(
-    (r) => r.type !== 'conjunct' && r.type !== 'coordinator',
+    // Word conjuncts are arms of the fork and it has claimed their coordinators; a
+    // CLAUSE conjunct, or a coordinator joining nothing, has only this arm.
+    (r) =>
+      r.type === 'conjunct'
+        ? isClauseChild(ctx, r.dependentId)
+        : !(r.type === 'coordinator' && seen.has(r.dependentId)),
   );
   const onBaseline = (r: Relation) => BASELINE_COMPLEMENTS.includes(r.type) && !isClauseChild(ctx, r.dependentId);
   const baselineRels = rels.filter(onBaseline);
@@ -378,32 +384,8 @@ export function layoutPredicateArm(ctx: Ctx, verbNode: SyntaxNode, seen: Set<str
   belowRels.forEach((rel) => {
     cursor += LAYOUT.dependentGap;
     footRight = Math.max(footRight, cursor);
-    const objId = prepObjectId(ctx, rel);
-    const ppConj = objId ? ppConjunctRels(ctx, rel.dependentId) : [];
-    let ext: { right: number; bottom: number };
-    if (isInfinitival(ctx, rel.dependentId)) {
-      ext = drawInfinitive(ctx, rel, cursor, belowTop, seen, elements);
-    } else if (objId && ppConj.length) {
-      ext = drawPpCoordination(ctx, rel, objId, ppConj, cursor, belowTop, seen, elements);
-    } else if (objId) {
-      ext = drawPp(ctx, rel.dependentId, objId, rel.id, cursor, belowTop, seen, elements);
-    } else if (rel.type !== 'conjunct' && isDiagonalCoordination(ctx, rel.dependentId)) {
-      ext = drawDiagonalCoordination(ctx, rel.dependentId, cursor, elements);
-    } else if (isDiagonalModifier(ctx, rel.dependentId)) {
-      const node2 = getNode(ctx.doc.syntax, rel.dependentId)!;
-      ext = drawDiagonalModifier(ctx, node2, cursor, 0, rel.id, elements);
-    } else {
-      const block = ctx.layoutNode(ctx, rel.dependentId, seen);
-      const oTop = belowTop + blockAscent(block);
-      const objX = cursor + LAYOUT.diagRun;
-      elements.push(...translate(block, objX, oTop));
-      elements.push(line(eid(), cursor, 0, objX + block.wordLeft, oTop, 'solid', 'stem', undefined, rel.id));
-      // The joining word (ἵνα, ὅτι) has no node of its own to draw it.
-      if (rel.label && showLabel(ctx, rel.dependentId)) {
-        elements.push(smallText(eid(), objX + block.wordLeft - 8, oTop - 6, rel.label, 'end', rel.id, rel.labelNodeId));
-      }
-      ext = { right: objX + block.width, bottom: oTop + block.height };
-    }
+    const ext = drawHanging(ctx, rel, cursor, belowTop, seen, elements);
+    footRight = Math.max(footRight, ext.footRight);
     belowMaxBottom = Math.max(belowMaxBottom, ext.bottom);
     cursor = ext.right + LAYOUT.dependentGap;
     belowRight = Math.max(belowRight, ext.right);
@@ -426,7 +408,7 @@ export function layoutPredicateArm(ctx: Ctx, verbNode: SyntaxNode, seen: Set<str
     // the slash foot (sepX + 10) — a fork has no baseline of its own under the
     // foot (see the matching note in clause.ts's complement loop).
     x += backSlant && isWordCoordination(ctx, getNode(ctx.doc.syntax, rel.dependentId)!) ? 10 : 6;
-    const block = ctx.layoutNode(ctx, rel.dependentId, seen);
+    const block = withConnectorLabel(ctx, rel, ctx.layoutNode(ctx, rel.dependentId, seen));
     elements.push(...translate(block, x, 0));
     baseHeight = Math.max(baseHeight, block.height);
     x += block.width;
@@ -519,15 +501,15 @@ function layoutOpenPredicateFork(
 
 
 export function layoutCompoundPredicate(ctx: Ctx, verbNode: SyntaxNode, seen: Set<string>): Block {
-  const conjunctRels = wordConjunctRels(ctx, verbNode.id);
+  const conjunctRels = verbConjunctRels(ctx, verbNode.id);
   // Coordinators of the HEAD verb plus any parsed onto a CONJUNCT verb ("ran but
   // walked" often carries the conjunction on the second verb) — hoisted onto the
   // fork bar exactly as layoutCoordination does, since the fork members never
   // draw their own coordinator children (layoutPredicateArm filters them out and
   // a collapsed member drops all children).
   const coords = [
-    ...coordinatorTexts(ctx, verbNode.id),
-    ...conjunctRels.flatMap((r) => coordinatorTexts(ctx, r.dependentId)),
+    ...claimCoordinators(ctx, verbNode.id, seen),
+    ...conjunctRels.flatMap((r) => claimCoordinators(ctx, r.dependentId, seen)),
   ];
 
   // When the conjunct verbs carry their own objects, draw an open fork of full

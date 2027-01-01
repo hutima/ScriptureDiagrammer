@@ -1718,6 +1718,15 @@ textarea.code,
   color: var(--muted);
   font-style: italic;
 }
+/* The word introducing a row (ὅτι, ἵνα …), written before the row's own words. */
+.ob-text.connector,
+.pbw-text.connector,
+.bdf-text.connector {
+  font-style: italic;
+}
+.ob-text.connector.selected {
+  text-decoration: underline;
+}
 
 /* ---- Morphology: word grid + agreement-arc overlay ---- */
 .mc-view {

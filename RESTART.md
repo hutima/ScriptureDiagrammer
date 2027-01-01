@@ -32,6 +32,12 @@ Genesis 1:1 (`iss_gen_1_1_construct`) is shown over verses 1–3: רֵאשִׁי
 
 > Fixed Lowfat word loss in coordinated prepositional phrases. See [cause, validation and regression tests](docs/lowfat-import-lost-words.md).
 
+## Words left out of the diagrams (2027-01-01)
+
+The Kellogg-Reed layout dropped 2,896 words in 1,214 of 8,010 SBLGNT sentences; it now draws every word once, as does Phrase/Block, in all 27 books of both Greek editions (also checked: 217 Hebrew and 362 Septuagint sentences). Causes: the infinitive fork marked its members seen and then gave up, leaving the spine nothing to draw (Acts 1:4); `drawPp` ignored everything on a preposition but its object and conjuncts (Colossians 2:11, Ephesians 2:7); connector labels were not written on subjects, prepositional objects, infinitives and fork members; coordinators no fork had claimed were always skipped. Phrase/Block never wrote connector labels (ἵνα in Titus 2:14). The rules are in CLAUDE.md section 8. After a change to `src/domain/layout/kr/`, download the SBLGNT folder and run `npm run undrawn -- <folder>` (about 20 seconds). The bundled John is an older copy than the upstream one and parses a few verses differently, so check both.
+
+A clause standing in the predicate slot (17 SBLGNT sentences, e.g. 1 Corinthians 6:14) still shows "∅" for the verb, with its clauses drawn beneath; no word is missing.
+
 ## Rendering notes (Hebrews 2:8, 2:10 and 4:12, finished in PR #252 and its follow-up)
 
 - The default Greek NT is the SBLGNT Lowfat edition (`src/io/gnt-sblgnt.ts`); `src/io/gnt.ts` (Nestle1904) is legacy. Diagnose against SBLGNT.

@@ -57,6 +57,9 @@ export const BlockOutlineFrame = forwardRef<
       <li key={node.id}>
         <div className={`bdf-row ${cls}`} style={{ paddingInlineStart: 8 + depth * 16 }}>
           {node.label && <span className="bdf-label">{node.label}</span>}
+          {node.connector && (
+            <span className={`bdf-text connector${langClass}`}>{node.connector.text}</span>
+          )}
           <span className={`bdf-text${langClass}`}>
             {node.text || (node.implied ? '(implied)' : '')}
           </span>

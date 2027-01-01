@@ -572,6 +572,7 @@ function Row({
         )}
         <span className="pbw-rail" aria-hidden="true" />
         {node.label && <span className="pbw-label">{node.label}</span>}
+        {node.connector && <span className="pbw-text connector">{node.connector.text}</span>}
         {node.text ? (
           <span
             className={`pbw-text${node.implied ? ' implied' : ''}${hl ? ' highlighted' : ''}`}
@@ -633,6 +634,7 @@ function PreviewSubtree({ node, depth }: { node: OutlineNode; depth: number }) {
         <div className="pbw-row pbw-preview-in" style={{ paddingLeft: 8 + depth * 18 }}>
           <span className="pbw-rail" aria-hidden="true" />
           {node.label && <span className="pbw-label">{node.label}</span>}
+          {node.connector && <span className="pbw-text connector">{node.connector.text}</span>}
           {node.text ? (
             <span className={`pbw-text${node.implied ? ' implied' : ''}`}>{node.text}</span>
           ) : (

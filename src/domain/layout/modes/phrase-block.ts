@@ -1,5 +1,5 @@
-import type { KrDocument, SyntacticRole, SyntaxNode } from '@/domain/schema';
-import { childRelations, getNode, nodeText } from '@/domain/model';
+import type { KrDocument, Relation, SyntacticRole, SyntaxNode } from '@/domain/schema';
+import { childRelations, connectorWord, getNode, nodeText } from '@/domain/model';
 import type { DiagramElement, DiagramLayout } from '../types';
 import { LAYOUT } from '../constants';
 import { nodeTone } from '../tone';
@@ -103,7 +103,7 @@ export function layoutPhraseBlock(
   const rowOf = new Map<string, number>();
   const depthOf = new Map<string, number>();
 
-  const walk = (nodeId: string, depth: number, relType: SyntacticRole | undefined, parentId: string | undefined, seen: Set<string>) => {
+  const walk = (nodeId: string, depth: number, rel: Relation | undefined, parentId: string | undefined, seen: Set<string>) => {
     if (seen.has(nodeId)) return;
     seen.add(nodeId);
     const node = getNode(doc.syntax, nodeId);
@@ -118,12 +118,19 @@ export function layoutPhraseBlock(
       childYs.set(parentId, list);
     }
 
-    const label = labelFor(node, relType);
+    const label = labelFor(node, rel?.type);
     const greek = nodeText(doc, node) || (node.implied ? node.label ?? '' : '');
     let cx = x;
     if (label) {
       elements.push(text(cx, y, label, { anchor: 'start', small: true, italic: true, muted: true }));
       cx += width(label, true) + 10;
+    }
+    // The word introducing the row (ὅτι, ἵνα …) is kept on the connection, not as
+    // a row of its own, so it has to be written here.
+    const connector = rel && connectorWord(doc, rel);
+    if (connector) {
+      elements.push(text(cx, y, connector, { anchor: 'start', italic: true, nodeId: rel.labelNodeId }));
+      cx += width(connector) + 10;
     }
     if (greek) {
       const tone = opts.colorMode ? nodeTone(doc, node) : undefined;
@@ -134,7 +141,7 @@ export function layoutPhraseBlock(
     const kids = childRelations(doc.syntax, nodeId)
       .map((r) => ({ r, mi: minIndex(doc, r.dependentId, new Set()) }))
       .sort((a, b) => a.mi - b.mi);
-    for (const { r } of kids) walk(r.dependentId, depth + 1, r.type, nodeId, seen);
+    for (const { r } of kids) walk(r.dependentId, depth + 1, r, nodeId, seen);
   };
 
   walk(root.id, 0, undefined, undefined, new Set());
