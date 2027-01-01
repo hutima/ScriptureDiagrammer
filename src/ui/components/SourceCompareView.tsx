@@ -14,15 +14,17 @@ import { linkedNodes, linkOfNode, loadWordLinks, type WordLinks } from '@/io/swe
 import { sweteRefOfTitle } from '@/io/sweteExpand';
 import { SWETE_CREDIT } from '@/io/sweteCredit';
 import { StaticDiagramFrame } from '@/ui/contested/StaticDiagramFrame';
-import { useLinkedDiagramView } from '@/ui/contested/useLinkedDiagramView';
-import { isFlippable, useReadingEdge } from '@/ui/contested/useReadingEdge';
+import { ComparePanes, PaneLayoutToggle } from '@/ui/contested/ComparePanes';
+import { revealIn, useComparePanes } from '@/ui/contested/useComparePanes';
+import { isFlippable } from '@/ui/contested/useReadingEdge';
 import { WordDetailCard } from './WordDetailCard';
 
 /**
  * Desktop comparison of TWO syntax SOURCES for the current passage: the source
- * the passage is open from on top, a second selectable source below it, in the
- * SAME diagram mode with linked scrolling. ("left"/"right" in the names here and
- * in `useLinkedDiagramView` are the first and second pane.) The lower pane's
+ * the passage is open from, and a second selectable source, in the SAME diagram
+ * mode with linked scrolling. The panes are stacked or side by side; "upper"/
+ * "lower" and "left"/"right" in the names here and in `useComparePanes` both mean
+ * the first and second pane. The lower pane's
  * parse is loaded on demand (and aligned, for OpenText) and re-loads when the
  * passage or the chosen secondary source changes. A Septuagint passage is
  * paired with the Hebrew of the same verses instead (`loadSweteHebrew`), and a
@@ -101,8 +103,6 @@ export function SourceCompareView() {
     };
   }, [secondary, doc, swete, paired, attempt]);
 
-  const { leftRef, rightRef, onLeftScroll, onRightScroll } = useLinkedDiagramView(linked);
-
   const gloss = glossMode && diagramMode !== 'morphology';
   const leftDoc = useMemo(() => (gloss ? glossDoc(doc) : doc), [gloss, doc]);
   // Never show the text of the passage that was open before.
@@ -112,8 +112,8 @@ export function SourceCompareView() {
     () => (loaded ? (gloss ? glossDoc(loaded) : loaded) : null),
     [gloss, loaded],
   );
-  const upperRtl = useReadingEdge(leftRef, leftDoc, diagramMode);
-  const lowerRtl = useReadingEdge(rightRef, rightDoc, diagramMode);
+  const panes = useComparePanes(linked, leftDoc, rightDoc, diagramMode);
+  const { leftRef, rightRef, onLeftScroll, onRightScroll, sideBySide, windows } = panes;
 
   // ---- word selection: one word at a time across the two panes -----------
   const [lowerPick, setLowerPick] = useState<{ open: KrDocument; doc: KrDocument; nodeId: string } | null>(null);
@@ -158,14 +158,8 @@ export function SourceCompareView() {
   const pickedId = upperId ?? lowerId;
   useEffect(() => {
     if (linked || !pickedId || !linksHere?.map) return;
-    const pane = (upperId ? rightRef : leftRef).current;
-    const word = pane?.querySelector('.vc-linked-rect');
-    if (!pane || !word) return;
-    const box = pane.getBoundingClientRect();
-    const at = word.getBoundingClientRect();
-    if (at.left < box.left || at.right > box.right) pane.scrollLeft += at.left - box.left - box.width / 2;
-    if (at.top < box.top || at.bottom > box.bottom) pane.scrollTop += at.top - box.top - box.height / 2;
-  }, [pickedId, upperId, linked, linksHere, leftRef, rightRef]);
+    revealIn((upperId ? rightRef : leftRef).current, '.vc-linked-rect');
+  }, [pickedId, upperId, linked, linksHere, leftRef, rightRef, sideBySide, windows]);
 
   const otherHalf = (half: 'left' | 'right') => (half === 'left' ? 'right' : 'left');
   const tapUpper = (nodeId: string, half: 'left' | 'right') => {
@@ -232,18 +226,19 @@ export function SourceCompareView() {
         )}
         {!paired && (
           <label className="field inline">
-            <span>Lower pane</span>
+            <span>{sideBySide ? 'Right pane' : 'Lower pane'}</span>
             <select value={secondary} onChange={(e) => setCompareSource(e.target.value as SyntaxSourceId)}>
               {SYNTAX_SOURCES.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.label}
-                  {s.id === primary ? ' (same as upper)' : ''}
+                  {s.id === primary ? ` (same as ${sideBySide ? 'left' : 'upper'})` : ''}
                 </option>
               ))}
             </select>
           </label>
         )}
         <div className="vc-compare-actions">
+          <PaneLayoutToggle panes={panes} />
           {paired && isFlippable(diagramMode) && (
             <label className="vc-link-toggle" title="Lay the Hebrew diagram out in English reading direction">
               <input
@@ -263,7 +258,7 @@ export function SourceCompareView() {
           </button>
         </div>
       </div>
-      <div className="variant-compare-frames">
+      <ComparePanes panes={panes} titles={[leftTitle, rightTitle]}>
         <StaticDiagramFrame
           // A new frame per script, so one's scroll position never carries to the other.
           key={leftDoc.language}
@@ -272,7 +267,7 @@ export function SourceCompareView() {
           mode={diagramMode}
           title={leftTitle}
           onScrollSync={onLeftScroll}
-          rtl={upperRtl}
+          rtl={panes.leftRtl}
           onWordTap={tapUpper}
           onWordHover={(nodeId) => setHover(nodeId ? { upper: true, nodeId } : null)}
           linkedNodeIds={upperLinked}
@@ -287,7 +282,7 @@ export function SourceCompareView() {
             mode={diagramMode}
             title={rightTitle}
             onScrollSync={onRightScroll}
-            rtl={lowerRtl}
+            rtl={panes.rightRtl}
             onWordTap={tapLower}
             onWordHover={(nodeId) => setHover(nodeId ? { upper: false, nodeId } : null)}
             linkedNodeIds={lowerLinked}
@@ -308,7 +303,7 @@ export function SourceCompareView() {
             </div>
           </div>
         )}
-      </div>
+      </ComparePanes>
     </div>
   );
 }
