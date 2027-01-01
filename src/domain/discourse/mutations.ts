@@ -549,14 +549,6 @@ export function removeDiscourseBreak(
 
 // --- indentation / outline shape ---------------------------------------------------
 
-/** Whether Tab on this unit can do anything (a previous sibling exists). */
-export function canIndent(doc: DiscourseDocument, unitId: string): boolean {
-  const unit = unitById(doc, unitId);
-  if (!unit) return false;
-  const siblings = childUnits(doc, unit.parentId);
-  return siblings.findIndex((u) => u.id === unitId) > 0;
-}
-
 /**
  * Indent: the unit becomes the LAST child of its previous sibling. An
  * interpretive outline move — never a syntactic claim.
@@ -579,10 +571,6 @@ export function indentDiscourseUnit(
   );
   units = recomputeDepths(resequence(units, unit.parentId));
   return touchDoc(doc, units, now);
-}
-
-export function canOutdent(doc: DiscourseDocument, unitId: string): boolean {
-  return Boolean(unitById(doc, unitId)?.parentId);
 }
 
 /**

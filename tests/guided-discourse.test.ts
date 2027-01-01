@@ -6,7 +6,6 @@ import {
   buildDiscourseDocumentFromPlainText,
   mergeDiscourseDocuments,
   leafUnits,
-  discourseOutlineHtml,
   discourseOutlineSvg,
 } from '@/domain/discourse';
 import {
@@ -218,10 +217,8 @@ describe('guided store — opening a discourse guide hosts the Discourse view', 
     expect(unitByRef.get('2:15')!.color).toBe('purple');
     expect(unitByRef.get('2:16')!.color).toBe('purple');
     // Canvas + exports share the ONE rendering authority (`unit.color` +
-    // `UNIT_COLOR_HEX`): both the printable HTML outline and the SVG outline
-    // (which also backs the print/PDF surface) reflect the same seeded colors.
-    const html = discourseOutlineHtml(s.doc!);
-    expect(html).toContain(UNIT_COLOR_HEX.blue);
+    // `UNIT_COLOR_HEX`): the SVG outline, which also backs the print/PDF
+    // surface, reflects the same seeded colors.
     const svg = discourseOutlineSvg(s.doc!);
     expect(svg).toContain(UNIT_COLOR_HEX.blue);
     expect(svg).toContain(UNIT_COLOR_HEX.purple);

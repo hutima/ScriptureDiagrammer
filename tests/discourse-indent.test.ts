@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
   buildDiscourseDocumentFromPlainText,
-  discourseOutlineHtml,
   discourseOutlineMarkdown,
+  discourseOutlineSvg,
   leafUnits,
   setDiscourseUnitIndent,
   nudgeDiscourseUnitIndent,
@@ -100,13 +100,13 @@ describe('userIndent — exporters honour it', () => {
     expect(line).toBeTruthy();
   });
 
-  it('HTML margin-left reflects userIndent', () => {
-    let doc = freshDoc();
+  it('SVG shifts the heading by userIndent', () => {
+    const doc = freshDoc();
     const u = leafUnits(doc)[0]!;
-    doc = setDiscourseUnitIndent(doc, u.id, 3);
-    const html = discourseOutlineHtml(doc, { includeText: false });
-    // depth 0 + userIndent 3 → 3 * 22 = 66px.
-    expect(html).toContain('margin-left:66px');
+    const headingX = (d: typeof doc) =>
+      Number(/<text x="([\d.]+)"[^>]*>• /.exec(discourseOutlineSvg(d, { includeText: false }))![1]);
+    // 22px per level.
+    expect(headingX(setDiscourseUnitIndent(doc, u.id, 3)) - headingX(doc)).toBe(66);
   });
 });
 

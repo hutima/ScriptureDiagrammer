@@ -99,7 +99,6 @@ export {
   REMOTE_ENGLISH_SOURCES,
   REMOTE_ENGLISH_BOOKS,
   isRemoteEnglishSource,
-  remoteEnglishSourceInfo,
   loadRemoteEnglishBibleBook,
   kjvBookUrl,
   kjvJsonToEnglishBook,

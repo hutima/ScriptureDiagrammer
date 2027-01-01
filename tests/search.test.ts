@@ -6,7 +6,6 @@ import {
   isEmptyQuery,
   matchToken,
   searchCorpus,
-  searchLexemes,
   searchPassages,
   SEARCH_RESULT_CAP,
   type CorpusProgress,
@@ -272,17 +271,5 @@ describe('Strong’s-number search + lexeme picker', () => {
     expect(matchToken(douloi, { text: '140' })).toBe(true); // prefix
     expect(matchToken(douloi, { text: '2532' })).toBe(false); // a different lexeme
     expect(matchToken(douloi, { text: 'servant' })).toBe(true); // gloss still works
-  });
-
-  it('searchLexemes collapses inflected occurrences into one entry, most-frequent first', () => {
-    const byStrong = searchLexemes(corpus, { text: '1401' });
-    expect(byStrong).toHaveLength(1);
-    expect(byStrong[0]!.strong).toBe('1401');
-    expect(byStrong[0]!.lemma).toBe('δοῦλος');
-    expect(byStrong[0]!.count).toBe(2); // δοῦλοι + δοῦλος folded together
-
-    const byGloss = searchLexemes(corpus, { text: 'servant' }); // matches both glosses
-    expect(byGloss).toHaveLength(1);
-    expect(byGloss[0]!.gloss).toBeTruthy();
   });
 })

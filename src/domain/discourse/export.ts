@@ -135,7 +135,7 @@ interface OutlineRenderOptions {
 }
 
 /** Mid-tone hex per unit color tag — the ONE color table for exported unit
- *  coloring (the HTML outline's left border and the SVG outline's left bar),
+ *  coloring (the SVG outline's left bar),
  *  matching the canvas's `.discourse-unit.color-*` border colors. */
 export const UNIT_COLOR_HEX: Record<string, string> = {
   red: '#c0392b',
@@ -166,87 +166,6 @@ function unitRelationLines(doc: DiscourseDocument, unit: DiscourseUnit): string[
       const label = r.label ? ` (${r.label})` : '';
       return `${relationTypeLabel(r.type)} → ${targetName}${label}`;
     });
-}
-
-/**
- * The analysis as a SELF-CONTAINED printable HTML document. Opening it and
- * printing (Save as PDF) is the discourse view's PDF export — the view is HTML
- * (text blocks, not layout geometry), so a print-styled outline is its faithful
- * paged form. Fully inline (no external assets); the Greek font stack matches
- * the app so polytonic text stays legible.
- */
-export function discourseOutlineHtml(
-  doc: DiscourseDocument,
-  opts: OutlineRenderOptions = {},
-): string {
-  const includeText = opts.includeText ?? true;
-  const includeGlosses = opts.includeGlosses ?? false;
-  const includeNotes = opts.includeNotes ?? true;
-  const tokens = new Map(doc.tokens.map((t) => [t.id, t]));
-  const greek = doc.language !== 'en';
-
-  const rows: string[] = [];
-  for (const unit of outlineOrder(doc)) {
-    const indent = effectiveIndent(unit) * 22;
-    const colorHex = unit.color ? UNIT_COLOR_HEX[unit.color] : undefined;
-    const colorStyle = colorHex ? `border-left:3px solid ${colorHex};padding-left:6px` : '';
-    const style = [`margin-left:${indent}px`, colorStyle].filter(Boolean).join(';');
-    const parts: string[] = [`<div class="u" style="${style}">`];
-    parts.push(`<div class="h">${escapeHtml(unitHeading(doc, unit))}</div>`);
-    if (includeText && unit.tokenIds.length) {
-      const text = unit.tokenIds.map((tid) => tokens.get(tid)?.surface ?? '').join(' ').trim();
-      if (text) parts.push(`<div class="t${greek ? ' grc' : ''}">${escapeHtml(text)}</div>`);
-    }
-    if (includeGlosses && unit.tokenIds.length) {
-      const gloss = unit.tokenIds
-        .map((tid) => tokens.get(tid)?.gloss ?? '')
-        .filter(Boolean)
-        .join(' ')
-        .trim();
-      if (gloss) parts.push(`<div class="g">${escapeHtml(gloss)}</div>`);
-    }
-    if (includeNotes && unit.notes) parts.push(`<div class="n">${escapeHtml(unit.notes)}</div>`);
-    for (const rel of unitRelationLines(doc, unit)) {
-      parts.push(`<div class="r">${escapeHtml(rel)}</div>`);
-    }
-    if (includeNotes) {
-      for (const r of doc.relations.filter((r) => r.sourceUnitId === unit.id && r.notes)) {
-        parts.push(`<div class="n">${escapeHtml(r.notes!)}</div>`);
-      }
-    }
-    parts.push('</div>');
-    rows.push(parts.join(''));
-  }
-
-  const style = `
-    * { box-sizing: border-box; }
-    body { font: 14px/1.5 -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif; color: #1a1a1a; margin: 32px; }
-    h1 { font-size: 20px; margin: 0 0 4px; }
-    .meta { color: #666; font-size: 12px; margin: 0 0 18px; }
-    .u { margin: 0 0 10px; padding-left: 8px; border-left: 2px solid #e2e2e2; }
-    .h { font-weight: 600; }
-    .t { margin-top: 2px; }
-    .t.grc { font-family: 'Gentium Plus', 'Cardo', 'New Athena Unicode', 'Palatino Linotype', 'Times New Roman', serif; }
-    .g { color: #555; font-style: italic; margin-top: 2px; }
-    .n { color: #333; margin-top: 2px; }
-    .n::before { content: 'Note: '; color: #888; }
-    .r { color: #444; margin-top: 2px; font-size: 13px; }
-    .r::before { content: '↳ '; color: #888; }
-    footer { margin-top: 24px; color: #888; font-size: 11px; }
-    @media print { body { margin: 0.6in; } .u { break-inside: avoid; } }
-  `.trim();
-
-  return [
-    '<!doctype html>',
-    '<html lang="en"><head><meta charset="utf-8">',
-    `<title>${escapeHtml(doc.title)}</title>`,
-    `<style>${style}</style></head><body>`,
-    `<h1>${escapeHtml(doc.title)}</h1>`,
-    `<p class="meta">Discourse analysis over ${escapeHtml(doc.sourceId)} — ${doc.units.filter((u) => u.tokenIds.length).length} units, ${doc.relations.length} relation${doc.relations.length === 1 ? '' : 's'}.</p>`,
-    ...rows,
-    '<footer>Exported from Scripture Diagrammer — user-authored discourse analysis.</footer>',
-    '</body></html>',
-  ].join('\n');
 }
 
 /** Wrap a string to <= `max` chars on word boundaries. */
@@ -316,8 +235,8 @@ export function discourseOutlineSvg(
   // squeezed out of the text column), so wrap width never depends on it.
   const wrapAt = (x: number) => Math.max(20, Math.floor((820 - PAD - x) / CHARW));
 
-  // Colored left bar per color-tagged unit (the SVG counterpart of the HTML
-  // outline's `border-left` and the canvas's `.color-*` border), spanning the
+  // Colored left bar per color-tagged unit (the SVG counterpart of the
+  // canvas's `.color-*` border), spanning the
   // unit's own lines. Same `UNIT_COLOR_HEX` authority — never a second table.
   const colorBars: { hex: string; x: number; from: number; to: number }[] = [];
   for (const unit of outlineOrder(doc)) {
@@ -446,8 +365,7 @@ function renderOutlineArcs(
 /**
  * A print-ready HTML document wrapping the arc-annotated outline SVG — this is
  * the discourse "Save as PDF" surface, so the printed page shows the same
- * correspondence arcs as the on-screen view (the plain HTML outline lists
- * relations only as text). Self-contained; the browser print dialog does the
+ * correspondence arcs as the on-screen view. Self-contained; the browser print dialog does the
  * PDF step.
  */
 export function discourseOutlineSvgPrintHtml(

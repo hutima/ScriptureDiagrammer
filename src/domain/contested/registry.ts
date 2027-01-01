@@ -85,23 +85,6 @@ export function getReadingById(id: string): AlternateReading | undefined {
   return allAlternateReadings().find((r) => r.id === id);
 }
 
-export function getAffectedIds(issue: ContestedSyntaxIssue): {
-  tokenIds: string[];
-  nodeIds: string[];
-  relationIds: string[];
-} {
-  return {
-    tokenIds: issue.affectedTokenIds,
-    nodeIds: issue.affectedNodeIds ?? [],
-    relationIds: issue.affectedRelationIds ?? [],
-  };
-}
-
-/** True when the current passage has any contested-syntax data. */
-export function hasContestedData(doc: KrDocument): boolean {
-  return getIssuesForPassage(doc).length > 0;
-}
-
 /**
  * The set of NODE ids an issue touches, resolved against the live doc — its
  * declared `affectedNodeIds`, the nodes owning its `affectedTokenIds`, and the

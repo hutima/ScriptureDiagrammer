@@ -2,7 +2,7 @@
 
 Last updated 2027-01-01. **The planned work is finished and live. Nothing is open, and there are no next steps.** Start new work only when the user asks for it. Earlier hand-off notes are in git: `git show 1fed442:RESTART.md`.
 
-Checks before a change is done: typecheck, lint, tests (on Node 26 with `NODE_OPTIONS=--no-experimental-webstorage npm test`), build, and a look in a real browser at phone and desktop size.
+Checks before a change is done: typecheck, lint, tests (`npm test`), build, and a look in a real browser at phone and desktop size.
 
 ## Swete LXX: compact source, glosses, parity (2026-12-31)
 

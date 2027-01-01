@@ -12,7 +12,7 @@ import {
   updateOutlineSection,
   removeOutlineSection,
 } from '@/domain/sermon';
-import { emptySermonPrep, isEmptySermonPrep } from '@/domain/schema';
+import { emptySermonPrep } from '@/domain/schema';
 import { relationHighlightColors, nodeHighlightColors, highlightColor } from '@/ui/sermon/highlights';
 
 const NOW = '2024-01-01T00:00:00.000Z';
@@ -21,7 +21,7 @@ const LATER = '2024-01-02T00:00:00.000Z';
 describe('sermon prep mutations', () => {
   it('starts empty', () => {
     const s = emptySermonPrep('p1', NOW);
-    expect(isEmptySermonPrep(s)).toBe(true);
+    expect(s).toMatchObject({ notes: [], highlights: [], observations: [] });
   });
 
   it('adds, updates, and removes a note (with anchor)', () => {
@@ -90,7 +90,7 @@ describe('sermon prep mutations', () => {
     expect(s.outline!.sections[0]!.title).toBe('Point 1');
     s = removeOutlineSection(s, id, NOW);
     expect(s.outline!.sections).toHaveLength(0);
-    expect(isEmptySermonPrep(s)).toBe(false); // big idea still set
+    expect(s.outline!.bigIdea).toBe('God is faithful'); // big idea still set
   });
 
   it('records an observation', () => {
