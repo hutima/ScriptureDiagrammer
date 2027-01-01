@@ -367,7 +367,7 @@ reused — applied with `applyPatch` for preview, turned back into a normal user
 patch with `diffDocuments` on adopt), a `semanticOverlay` (same tree, different
 construal), or a `textualVariant` (different wording — NEVER merged into the base
 tokens). Helpers live in `domain/contested` (registry access,
-`applyAlternateReadingPreview`, `canAdopt`/`adoptAlternateReading`,
+`applyAlternateReadingPreview`, `canAdoptAlternateReading`,
 `diffBaseAndAlternate`); UI in `ui/contested` (badge, mobile bar/sheet, desktop
 drawer, single-frame preview, two-pane `VariantComparisonView` (stacked by default,
 side by side or a pane per window via `useComparePanes`) with linked

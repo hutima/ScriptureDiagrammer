@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { lowfatToDocuments, sblgntDialect } from '@/io/lowfat';
 import { useEditorStore } from '@/state';
 import { previewMoveNodeUnder, keepType } from '@/ui/editor/hierarchy';
-import { getNode, parentRelations, descendantIds } from '@/domain/model';
+import { parentRelations, descendantIds } from '@/domain/model';
 import type { KrDocument } from '@/domain/schema';
 
 /**

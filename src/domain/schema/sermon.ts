@@ -158,13 +158,3 @@ export function emptySermonPrep(passageId: string, now: string): SermonPrepData 
   };
 }
 
-/** True when there is nothing worth persisting. */
-export function isEmptySermonPrep(data: SermonPrepData): boolean {
-  return (
-    data.notes.length === 0 &&
-    data.highlights.length === 0 &&
-    data.observations.length === 0 &&
-    (!data.outline ||
-      (!data.outline.bigIdea && data.outline.sections.length === 0))
-  );
-}

@@ -6,7 +6,7 @@ import {
   morphologyAdapter,
   kelloggReedAdapter,
 } from '@/ui/editor/adapters';
-import { intentScope, type EditIntent } from '@/ui/editor/types';
+import { type EditIntent } from '@/ui/editor/types';
 import { helpFor } from '@/ui/editor/help';
 import { createDocument } from '@/domain/model';
 import type { DiagramMode } from '@/domain/layout';
@@ -166,16 +166,5 @@ describe('help content', () => {
     }
     // Morphology help must point users to structure modes.
     expect(helpFor('morphology', 'basic').whenToSwitch.toLowerCase()).toMatch(/dependency|phrase/);
-  });
-});
-
-describe('intent scope', () => {
-  it('classifies tool, modal, layout, sermon, and syntax intents', () => {
-    expect(intentScope({ kind: 'setEditTool', tool: 'link' })).toBe('tool');
-    expect(intentScope({ kind: 'switchDiagramMode', mode: 'dependency' })).toBe('tool');
-    expect(intentScope({ kind: 'openQuickGloss', nodeId: 'x' })).toBe('modal');
-    expect(intentScope({ kind: 'resetLayout', nodeId: 'x' })).toBe('layout');
-    expect(intentScope({ kind: 'toggleHighlight', anchor: { type: 'node', nodeId: 'x' }, category: 'emphasis' })).toBe('sermon');
-    expect(intentScope({ kind: 'promoteNode', nodeId: 'x' })).toBe('syntax');
   });
 });

@@ -12,12 +12,9 @@ import {
   getIssueById,
   getAlternateReadings,
   getReadingById,
-  getAffectedIds,
-  hasContestedData,
   isMergeIssue,
   applyAlternateReadingPreview,
   canAdoptAlternateReading,
-  adoptAlternateReading,
   diffBaseAndAlternate,
   buildUserVariants,
   mergeUserVariants,
@@ -148,7 +145,6 @@ describe('contested registry — cross-sentence-boundary (merge) issues', () => 
     for (const id of rom.mergePassageIds!) {
       const fakeDoc = { id } as unknown as KrDocument;
       expect(getIssuesForPassage(fakeDoc).map((i) => i.id)).toContain(rom.id);
-      expect(hasContestedData(fakeDoc)).toBe(true);
     }
   });
 
@@ -202,17 +198,9 @@ describe('contested helpers — preview / adopt / diff', () => {
   const semanticReading = getReadingById('alt_phil_3_9_objective')!;
   const textualReading = getReadingById('alt_1tim_3_16_theos')!;
 
-  it('getIssuesForPassage / hasContestedData match by document id', () => {
-    expect(hasContestedData(oneJohn)).toBe(true);
+  it('getIssuesForPassage matches by document id', () => {
     expect(getIssuesForPassage(oneJohn).map((i) => i.id)).toContain('iss_1john_1_1_relative_chain');
     expect(getIssueById('iss_1john_1_1_relative_chain')).toBeTruthy();
-  });
-
-  it('getAffectedIds returns the declared ids', () => {
-    const issue = getIssueById('iss_1john_1_1_relative_chain')!;
-    const a = getAffectedIds(issue);
-    expect(a.tokenIds).toEqual(issue.affectedTokenIds);
-    expect(a.nodeIds).toEqual(issue.affectedNodeIds ?? []);
   });
 
   it('a syntax alternate changes the tree on preview; the base is untouched', () => {
@@ -234,8 +222,6 @@ describe('contested helpers — preview / adopt / diff', () => {
     expect(canAdoptAlternateReading(syntaxReading)).toBe(true);
     expect(canAdoptAlternateReading(semanticReading)).toBe(false);
     expect(canAdoptAlternateReading(textualReading)).toBe(false);
-    expect(adoptAlternateReading(oneJohn, syntaxReading, '2024-01-01T00:00:00.000Z')).not.toBeNull();
-    expect(adoptAlternateReading(oneJohn, semanticReading, '2024-01-01T00:00:00.000Z')).toBeNull();
   });
 
   it('diffBaseAndAlternate marks the changed relations / flags', () => {

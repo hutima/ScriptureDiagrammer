@@ -121,31 +121,6 @@ export interface BasicInteractionConfig {
   quickRoles?: SyntacticRole[];
 }
 
-/** Whether an edit changes the shared syntax model, layout, sermon, or a modal. */
-export function intentScope(intent: EditIntent): 'syntax' | 'layout' | 'sermon' | 'modal' | 'tool' {
-  switch (intent.kind) {
-    case 'resetLayout':
-      return 'layout';
-    case 'toggleHighlight':
-      return 'sermon';
-    case 'setEditTool':
-    case 'switchDiagramMode':
-    case 'startVisualLink':
-    case 'completeVisualLink':
-      return 'tool';
-    case 'openRelationBuilder':
-    case 'openRoleEditor':
-    case 'openBlockEditor':
-    case 'openAdvancedWordDetails':
-    case 'openQuickGloss':
-    case 'openQuickRolePicker':
-    case 'openNote':
-      return 'modal';
-    default:
-      return 'syntax';
-  }
-}
-
 /**
  * An adapter turns "what is selected, in which view, at which tier" into the
  * available actions, plus the mode/tier help and the Basic interaction config.

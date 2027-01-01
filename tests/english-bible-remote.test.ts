@@ -8,7 +8,6 @@ import {
   kjvBookUrl,
   kjvJsonToEnglishBook,
   loadRemoteEnglishBibleBook,
-  remoteEnglishSourceInfo,
   scrollmapperBookToEnglishBook,
   loadEnglishBibleBook,
 } from '@/io';
@@ -91,8 +90,7 @@ describe('remote English source manifest / provenance', () => {
       expect(s.license).toMatch(/public domain/i);
       expect(s.repo).toMatch(/^https:\/\/github\.com\//);
     }
-    expect(remoteEnglishSourceInfo('english-kjv').strategy).toBe('per-book');
-    expect(remoteEnglishSourceInfo('english-asv').strategy).toBe('whole-bible');
+    expect(REMOTE_ENGLISH_SOURCES.map((s) => s.strategy)).toEqual(['per-book', 'whole-bible']);
     // Canonical 66-book list, John at #43.
     expect(REMOTE_ENGLISH_BOOKS).toHaveLength(66);
     expect(REMOTE_ENGLISH_BOOKS.find((b) => b.name === 'John')?.num).toBe(43);

@@ -8,7 +8,7 @@ import type {
   CustomAssignmentPatch,
   PatchBase,
 } from '@/domain/schema';
-import { CustomAssignmentPatchSchema, emptyPatch } from '@/domain/schema';
+import { emptyPatch } from '@/domain/schema';
 
 /**
  * PATCH MANAGER — the pure engine that reconstructs an edited document from a
@@ -162,27 +162,6 @@ export function diffDocuments(
   if (Object.keys(layoutPatch).length) patch.layoutHintsPatch = layoutPatch;
 
   return patch;
-}
-
-// --- validation ---------------------------------------------------------------
-
-export interface PatchValidation {
-  ok: boolean;
-  patch?: CustomAssignmentPatch;
-  error?: string;
-}
-
-export function validatePatch(raw: unknown): PatchValidation {
-  const parsed = CustomAssignmentPatchSchema.safeParse(raw);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: parsed.error.issues
-        .map((i) => `${i.path.join('.') || '(root)'}: ${i.message}`)
-        .join('; '),
-    };
-  }
-  return { ok: true, patch: parsed.data };
 }
 
 // --- base hashing (cheap structural fingerprint for source-drift warnings) ----

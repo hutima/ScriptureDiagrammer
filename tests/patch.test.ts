@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { applyPatch, diffDocuments, validatePatch, hashBase } from '@/domain/patch';
+import { applyPatch, diffDocuments, hashBase } from '@/domain/patch';
 import { createDocument } from '@/domain/model';
 import type { KrDocument, PatchBase } from '@/domain/schema';
 import { emptyPatch, CustomAssignmentPatchSchema } from '@/domain/schema';
@@ -139,12 +139,12 @@ describe('patch manager', () => {
     expect(r1.type).toBe('subject'); // untouched
   });
 
-  it('validatePatch accepts a well-formed patch and rejects junk', () => {
+  it('the patch schema accepts a serialized patch and rejects junk', () => {
     const b = makeBase();
     const patch = diffDocuments(b, b, base(), NOW);
     const serialized = JSON.parse(JSON.stringify(CustomAssignmentPatchSchema.parse(patch)));
-    expect(validatePatch(serialized).ok).toBe(true);
-    expect(validatePatch({ nope: true }).ok).toBe(false);
+    expect(CustomAssignmentPatchSchema.safeParse(serialized).success).toBe(true);
+    expect(CustomAssignmentPatchSchema.safeParse({ nope: true }).success).toBe(false);
   });
 
   it('hashBase changes when token ids/surfaces change, stable otherwise', () => {

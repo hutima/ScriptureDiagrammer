@@ -13,8 +13,6 @@ import {
   applyDiscoursePatch,
   buildDiscourseDocumentFromKrDocuments,
   buildDiscourseDocumentFromRange,
-  canIndent,
-  canOutdent,
   childUnits,
   compareRefs,
   createDiscourseBreak,
@@ -317,8 +315,9 @@ describe('discourse mutations (pure)', () => {
     const doc = ephesians();
     const leaves = leafUnits(doc);
     const [first, second] = [leaves[0]!, leaves[1]!];
-    expect(canIndent(doc, first.id)).toBe(false);
-    expect(canIndent(doc, second.id)).toBe(true);
+    // No previous sibling to nest under / no parent to leave: nothing happens.
+    expect(indentDiscourseUnit(doc, first.id, NOW)).toBe(doc);
+    expect(outdentDiscourseUnit(doc, first.id, NOW)).toBe(doc);
 
     const indented = indentDiscourseUnit(doc, second.id, NOW);
     const moved = indented.units.find((u) => u.id === second.id)!;
@@ -329,7 +328,6 @@ describe('discourse mutations (pure)', () => {
     const rootOrders = childUnits(indented, undefined).map((u) => u.order);
     expect(rootOrders).toEqual(rootOrders.map((_, i) => i));
 
-    expect(canOutdent(indented, second.id)).toBe(true);
     const outdented = outdentDiscourseUnit(indented, second.id, NOW);
     const back = outdented.units.find((u) => u.id === second.id)!;
     expect(back.parentId).toBeUndefined();

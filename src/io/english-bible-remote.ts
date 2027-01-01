@@ -61,10 +61,6 @@ export function isRemoteEnglishSource(id: string): id is RemoteEnglishSourceId {
   return REMOTE_ENGLISH_SOURCES.some((s) => s.id === id);
 }
 
-export function remoteEnglishSourceInfo(id: RemoteEnglishSourceId): RemoteEnglishSourceInfo {
-  return REMOTE_ENGLISH_SOURCES.find((s) => s.id === id)!;
-}
-
 /**
  * Canonical 66-book Protestant order (Genesis = 1 … Revelation = 66). Both
  * upstream sources are in this order, so a book is matched by INDEX — robust to

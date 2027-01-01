@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
   classifyLowfatRule,
-  isClauseCoordinationRule,
   isCoordinationRule,
   isPhraseCoordinationRule,
   normalizeLowfatClauseRole,
@@ -38,9 +37,6 @@ describe('isCoordinationRule / classifyLowfatRule', () => {
     expect(isPhraseCoordinationRule('Conj2VP')).toBe(false);
     expect(isPhraseCoordinationRule('Conj-CL')).toBe(false);
     expect(isPhraseCoordinationRule('')).toBe(false);
-    expect(isClauseCoordinationRule('CLaCL')).toBe(true);
-    expect(isClauseCoordinationRule('Conj-CL')).toBe(true);
-    expect(isClauseCoordinationRule('NpaNp')).toBe(false);
   });
 
   it('classifies contrastive, apposition, and genitive rules', () => {

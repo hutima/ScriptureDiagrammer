@@ -4,7 +4,7 @@ import { lowfatToDocuments, sblgntDialect } from '@/io/lowfat';
 import {
   addDiscourseRelation,
   buildDiscourseDocumentFromRange,
-  discourseOutlineHtml,
+  discourseOutlineSvgPrintHtml,
   discourseOutlineSvg,
   labelDiscourseUnit,
   leafUnits,
@@ -69,7 +69,7 @@ function ephesiansNoRelations(): DiscourseDocument {
 
 describe('discourse PDF (print-ready HTML) export', () => {
   it('produces a self-contained, well-formed HTML document', () => {
-    const html = discourseOutlineHtml(ephesians());
+    const html = discourseOutlineSvgPrintHtml(ephesians());
     expect(html.startsWith('<!doctype html>')).toBe(true);
     expect(html).toContain('<title>Ephesians 5:3–33</title>');
     expect(html).toContain('@media print');
@@ -84,7 +84,7 @@ describe('discourse PDF (print-ready HTML) export', () => {
   it('escapes user content', () => {
     let doc = ephesians();
     doc = labelDiscourseUnit(doc, leafUnits(doc)[2]!.id, '<b>x</b>', NOW);
-    const html = discourseOutlineHtml(doc);
+    const html = discourseOutlineSvgPrintHtml(doc);
     expect(html).toContain('&lt;b&gt;x&lt;/b&gt;');
     expect(html).not.toContain('<b>x</b>');
   });

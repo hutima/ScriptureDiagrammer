@@ -4,7 +4,7 @@ import type {
   CustomAssignmentPatch,
   SyntaxOverlayPatch,
 } from '@/domain/schema';
-import { applyPatch, diffDocuments, hashBase } from '@/domain/patch';
+import { applyPatch, hashBase } from '@/domain/patch';
 
 /**
  * Turn a contested-reading SYNTAX OVERLAY into a normal CustomAssignmentPatch so
@@ -49,24 +49,4 @@ export function applyAlternateReadingPreview(
  */
 export function canAdoptAlternateReading(reading: AlternateReading): boolean {
   return Boolean(reading.syntaxPatch) && !reading.textualVariant;
-}
-
-/**
- * Convert an adopted alternate into a real, minimal user patch (base → alternate)
- * via the existing diff engine, so adopting flows through the SAME persistence as
- * any manual edit. Returns null when the reading is not structurally adoptable.
- */
-export function adoptAlternateReading(
-  baseDoc: KrDocument,
-  reading: AlternateReading,
-  now: string,
-): CustomAssignmentPatch | null {
-  if (!canAdoptAlternateReading(reading) || !reading.syntaxPatch) return null;
-  const alternate = applyPatch(baseDoc, overlayToPatch(baseDoc, reading.syntaxPatch));
-  return diffDocuments(
-    baseDoc,
-    alternate,
-    { corpus: 'custom', passageId: baseDoc.id, baseHash: hashBase(baseDoc) },
-    now,
-  );
 }

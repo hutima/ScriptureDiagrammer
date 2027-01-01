@@ -1166,12 +1166,6 @@ export function isPhraseCoordinationRule(rule: string): boolean {
   return classifyLowfatRule(rule).phraseCoordination;
 }
 
-/** A rule marking a CLAUSE-level (or verb-phrase) coordination. */
-export function isClauseCoordinationRule(rule: string): boolean {
-  const c = classifyLowfatRule(rule);
-  return c.coordination && c.clauseLike;
-}
-
 /**
  * Particles (Lowfat `class="ptcl"`) that genuinely COORDINATE conjuncts — only
  * the connective τε ("and", "both…and"). Every other particle (γε, μέν, δή, γάρ,
