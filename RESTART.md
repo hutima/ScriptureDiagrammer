@@ -10,7 +10,7 @@ Search (`src/io/sweteSearch.ts`) matches the compact word tables, one book or al
 
 Split view (desktop switch in the Septuagint picker) shows the WLC sentences holding the same verses beside the Greek (`src/io/sweteHebrew.ts`): verse map, then `bsbHebrewKeys`; verses without a counterpart are named, never paired by number alone.
 
-Still missing compared with the Greek NT and Hebrew: the reverse, a Hebrew passage with its Septuagint beside it. It needs the verse map inverted (with the Hebrew-to-English numbering), the Swete book list to find the work (two Daniels, 2 Esdras for Ezra and Nehemiah) and a load by chapter label. The verse map is made by script and checked by sample: a Greek verse that covers two English ones may show only one.
+A Hebrew passage has the reverse split view, its Septuagint beside it (`loadHebrewSwete`): the Greek verses of the book are run forward through the same verse map and Hebrew numbering, so the two directions agree. Daniel is compared with Theodotion. Still missing compared with the Greek NT and Hebrew: neither split view is offered on phones. The verse map is made by script and checked by sample: a Greek verse that covers two English ones may show only one, and in the reverse view the other Hebrew verse is then reported as having no Septuagint counterpart.
 
 > Fixed Lowfat word loss in coordinated prepositional phrases. See [cause, validation and regression tests](docs/lowfat-import-lost-words.md).
 

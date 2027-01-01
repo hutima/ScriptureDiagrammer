@@ -42,6 +42,7 @@ import {
   useContestedAffectedNodes,
 } from '@/ui/contested';
 import { SourceCompareView } from './SourceCompareView';
+import { hebrewVerses } from '@/io/sweteHebrew';
 import { DiagramGuideModal } from './DiagramGuideModal';
 import { useViewport } from '@/ui/responsive';
 import { GuidedStackedDiagram } from '@/ui/guided/GuidedStackedDiagram';
@@ -111,8 +112,8 @@ export function DiagramCanvas() {
   // Two-source comparison (desktop only); takes precedence only when no contested
   // preview comparison is active.
   const sourceCompareOn = useEditorStore((s) => s.sourceCompare.on);
-  // The Septuagint is paired with the Hebrew; the Hebrew has no second source.
-  const compareSources = sourceCompareOn && doc.language !== 'hbo'
+  // The Septuagint and the Hebrew are paired; Hebrew without verse refs has nothing to pair with.
+  const compareSources = sourceCompareOn && (doc.language !== 'hbo' || hebrewVerses(doc).length > 0)
     && !viewport.isMobile && !sideBySide && !singlePreview;
   // Edit-mode before/after: original parse vs the current edits (needs a base).
   const compareToBase = useEditorStore((s) => s.compareToBase);

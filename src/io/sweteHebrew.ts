@@ -3,16 +3,17 @@ import { bsbHebrewKeys } from './bsbVersification';
 import { lxxToBsb, type LxxVerseMap } from './lxxVerseMap';
 import { loadOtChapter, type OtBook } from './ot';
 import { combinePassage } from './passage';
+import { loadSweteBooks, loadSweteChapter, loadSweteTrees } from './swete';
 import { loadOnce, mapUrl, otBook, sweteVerses } from './sweteEnglish';
-import { sweteRefOfTitle } from './sweteExpand';
+import { readSweteSentence, sweteChapterOfRef, sweteRefOfTitle, type SweteTrees } from './sweteExpand';
 
-/** The Hebrew (WLC) sentences holding the verses of a Septuagint passage. */
-export interface SweteHebrew {
-  /** Null when no verse of the passage has a Hebrew counterpart. */
+/** The sentences of one text holding the verses of a passage in the other. */
+export interface Counterpart {
+  /** Null when no verse of the passage has a counterpart. */
   doc: KrDocument | null;
-  /** The Hebrew reference shown, e.g. "Psalms 23:1"; '' without a document. */
+  /** The reference shown, e.g. "Psalms 23:1"; '' without a document. */
   reference: string;
-  /** What has no Hebrew to show. */
+  /** What has nothing to show. */
   note?: string;
 }
 
@@ -43,7 +44,7 @@ function validFeatures(token: Token): Token {
 const verseOfToken = (ref = '') => /\s(\d+:\d+)!/.exec(ref)?.[1];
 const byReference = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true });
 
-export async function loadSweteHebrew(source: KrDocument): Promise<SweteHebrew> {
+export async function loadSweteHebrew(source: KrDocument): Promise<Counterpart> {
   const verses = sweteVerses(source);
   const name = source.title.slice(0, source.title.length - sweteRefOfTitle(source.title).length).trim();
   const map = await loadOnce<LxxVerseMap & { version: 1 }>(mapUrl());
@@ -93,5 +94,98 @@ export async function loadSweteHebrew(source: KrDocument): Promise<SweteHebrew> 
   const reference = [...shown]
     .map(([book, refs]) => `${book} ${ranges([...refs].sort(byReference))}`)
     .join('; ');
+  return { doc: { ...combinePassage(docs), title: reference }, reference, note };
+}
+
+/** The "chapter:verse" numbers of a Hebrew (WLC) passage, under its book code. */
+export function hebrewVerses(doc: KrDocument): { code: string; verse: string }[] {
+  const verses = new Map<string, { code: string; verse: string }>();
+  for (const token of doc.tokens) {
+    const [, code, verse] = /^([A-Z0-9]{3}) (\d+:\d+)!/.exec(token.morphology?.extra?.ref ?? '') ?? [];
+    if (code) verses.set(`${code} ${verse}`, { code, verse: verse! });
+  }
+  return [...verses.values()];
+}
+
+const indexes = new WeakMap<SweteTrees, Map<string, string[]>>();
+
+/**
+ * "PSA 23:1" -> the Greek refs of one book that reach it. Every Greek verse of
+ * the book is run through the same steps as `loadSweteHebrew`, so the two
+ * directions agree, unlisted (same number) verses included.
+ */
+function greekIndex(map: LxxVerseMap, trees: SweteTrees): Map<string, string[]> {
+  let index = indexes.get(trees);
+  if (!index) {
+    index = new Map();
+    const refs = new Set(trees.sentences.flatMap((s) => readSweteSentence(s).words.map((w) => w.ref)));
+    for (const greek of refs) {
+      const verse = greek.slice(greek.indexOf(':') + 1);
+      for (const ref of lxxToBsb(map, trees.work, sweteChapterOfRef(greek), verse)) {
+        const keys = bsbHebrewKeys(ref.code, ref.chapter, ref.verse);
+        // A psalm's title can be a Hebrew verse of its own, ahead of English verse 1.
+        if (ref.code === 'PSA' && ref.verse === 1) {
+          const [chapter, first] = keys[0]!.split('.').map(Number) as [number, number];
+          for (let v = 1; v < first; v++) keys.push(`${chapter}.${v}`);
+        }
+        for (const key of keys) {
+          const at = `${ref.code} ${key.replace('.', ':')}`;
+          index.set(at, [...(index.get(at) ?? []), greek]);
+        }
+      }
+    }
+    indexes.set(trees, index);
+  }
+  return index;
+}
+
+const greekRef = (ref = '') => /^\d{3}\.(.+)!/.exec(ref)?.[1] ?? '';
+
+/** The Swete Greek sentences holding the verses of a Hebrew passage. */
+export async function loadHebrewSwete(source: KrDocument): Promise<Counterpart> {
+  const verses = hebrewVerses(source);
+  const code = verses[0]?.code ?? '';
+  const [map, books] = await Promise.all([
+    loadOnce<LxxVerseMap & { version: 1 }>(mapUrl()),
+    loadSweteBooks(),
+  ]);
+  // Daniel has two Greek versions: Theodotion (057) is compared, not the Old Greek (056).
+  const works = Object.entries(map.works)
+    .filter(([work, e]) => work !== '056' && (e.code === code || JSON.stringify(e.map ?? {}).includes(`${code}:`)))
+    .map(([work]) => work);
+  const docs: KrDocument[] = [];
+  const found = new Set<string>();
+  const shown: string[] = [];
+  for (const book of books.filter((b) => works.includes(b.code))) {
+    const index = greekIndex(map, await loadSweteTrees(book));
+    const wanted = new Set<string>();
+    for (const v of verses) {
+      const refs = index.get(`${v.code} ${v.verse}`) ?? [];
+      if (refs.length) found.add(v.verse);
+      for (const ref of refs) wanted.add(ref);
+    }
+    const chapters = [...new Set([...wanted].map((ref) => {
+      const label = sweteChapterOfRef(ref);
+      return book.chapterLabels ? book.chapterLabels.indexOf(label) + 1 : Number(label || 1);
+    }))].sort((a, b) => a - b);
+    const held = new Map<string, KrDocument>();
+    for (const chapter of chapters) {
+      for (const sentence of await loadSweteChapter(book, chapter)) {
+        const refs = sentence.tokens.map((t) => t.morphology?.extra?.ref);
+        // A sentence crossing a chapter is listed in both.
+        if (refs.some((r) => wanted.has(greekRef(r)))) held.set(refs[0]!, sentence);
+      }
+    }
+    if (!held.size) continue;
+    docs.push(...held.values());
+    const refs = new Set([...held.values()].flatMap((d) => d.tokens.map((t) => greekRef(t.morphology?.extra?.ref))));
+    shown.push(`${book.name} ${ranges([...refs])}`);
+  }
+  const missing = verses.filter((v) => !found.has(v.verse)).map((v) => v.verse);
+  const note = missing.length
+    ? `No Septuagint counterpart for ${otBook(code)?.name ?? code} ${ranges(missing)}.`
+    : undefined;
+  if (!docs.length) return { doc: null, reference: '', note };
+  const reference = shown.join('; ');
   return { doc: { ...combinePassage(docs), title: reference }, reference, note };
 }

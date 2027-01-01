@@ -67,11 +67,11 @@ export function OtPicker() {
           <a href="https://github.com/hutima/GNTReader/blob/main/docs/data-sources-and-licenses.md" target="_blank" rel="noreferrer">Swete credits</a>
         </p>
       )}
-      {source === 'swete' && vp.isDesktop && (
+      {vp.isDesktop && (
         <div className="field-group">
           <label className="checkbox-row">
             <input type="checkbox" checked={compareOn} onChange={(e) => toggleSourceCompare(e.target.checked)} />
-            <span>Split view — compare with Hebrew</span>
+            <span>Split view — compare with {source === 'swete' ? 'Hebrew' : 'Septuagint'}</span>
           </label>
         </div>
       )}
