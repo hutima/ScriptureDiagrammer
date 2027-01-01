@@ -10,7 +10,9 @@ MACULA Hebrew divides the English of a written word over its parts from left to 
 
 Strong's numbers of Aramaic entries are shown with (A), as in H2(A), and without padding zeros. `src/domain/model/strongNumbers.ts` is the only place that writes or reads this form; stored numbers stay as the source has them. Typing `H2(A)`, `H2A` or `2(A)` finds that entry. In the corpus search `H2` is that number alone and bare `2` is the start of a number; the add-a-word lexicon lists H2 first for both.
 
-Copied from GNTReader, change both together: `hebrewGlosses.ts`, `hebrewSilentStems.json`, `aramaicStrongs.json`, `aramaicGlosses.json` (99 meanings written by a model; GNTReader's `docs/review/aramaic-glosses.tsv` lists them with their sources).
+MACULA gives the article, prefixes and endings of Hebrew words numbers of its own with a letter (`0001b`, the Aramaic article), unrelated to the entry of the same number (H1 "father"). `strongEntryOf` tells them from real words with a letter (`1254a`) by part of speech: `H1` does not find them, and the word details show "Find …" in place of a number. In the add-a-word lexicon `H1254a` finds H1254.
+
+Copied from GNTReader, change both together: `hebrewNumbersWithoutEntry.json`, `hebrewGlosses.ts`, `hebrewSilentStems.json`, `aramaicStrongs.json`, `aramaicGlosses.json` (99 meanings written by a model; GNTReader's `docs/review/aramaic-glosses.tsv` lists them with their sources).
 
 ## Swete LXX: compact source, glosses, parity (2026-12-31)
 

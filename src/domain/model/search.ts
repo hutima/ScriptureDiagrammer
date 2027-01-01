@@ -11,7 +11,7 @@ import type {
   Token,
   Voice,
 } from '@/domain/schema';
-import { askedAramaicStrong, isAramaicStrong, plainStrong } from './strongNumbers';
+import { askedAramaicStrong, plainStrong, strongEntryOf } from './strongNumbers';
 
 /**
  * Morphological corpus search — an Accordance-style "find every word matching a
@@ -108,16 +108,16 @@ export function matchToken(token: Token, q: SearchQuery): boolean {
     const fields = [token.surface, token.lemma, token.gloss];
     const textHit = fields.some((f) => f && foldAccents(f).includes(needle));
     // A number also matches the token's Strong's number, so a word can be found by
-    // it: "H2", as the inspector prints it, is that number (with any letter after
-    // it); bare digits match the start of a number; "H2(A)" is the Aramaic entry.
+    // it: "H2", as the inspector prints it, is every word of that entry; bare digits
+    // match the start of a number; "H2(A)" is the Aramaic entry; "H1254a" is exact.
     const digits = plainStrong(text);
     const strong = token.morphology?.extra?.strong;
     const aramaic = token.language === 'hbo' ? askedAramaicStrong(text) : undefined;
     const number = strong ? plainStrong(strong) : '';
-    const whole = number.replace(/[a-z]$/, '');
-    const strongHit = !!number && (aramaic
-      ? isAramaicStrong(number) && whole === aramaic
-      : /^\d+$/.test(digits) && (/^[gh]/i.test(text) ? whole === digits : number.startsWith(digits)));
+    const lettered = token.language === 'hbo' && /^h?\d+[a-z]$/i.test(text) && number === digits.toLowerCase();
+    const strongHit = !!number && (lettered || (aramaic
+      ? strongEntryOf(token) === aramaic
+      : /^\d+$/.test(digits) && (/^[gh]/i.test(text) ? strongEntryOf(token) === digits : number.startsWith(digits))));
     if (!textHit && !strongHit) return false;
   }
   if (q.pos && token.pos !== q.pos) return false;

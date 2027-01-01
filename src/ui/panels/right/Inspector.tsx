@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useEditorStore } from '@/state';
 import { sourceOfDoc } from '@/io/sources';
-import { getNode, getRelation, nodeText, strongLabel } from '@/domain/model';
+import { getNode, getRelation, nodeText, strongEntryOf, strongLabel } from '@/domain/model';
 import { CLAUSE_TYPE_OPTIONS, MORPH_FIELDS, POS_OPTIONS, ROLE_OPTIONS } from '@/ui/options';
 import type { Morphology, SyntacticRole, Token } from '@/domain/schema';
 
@@ -300,7 +300,7 @@ function TokenInspector({
 }) {
   const blank = !token.surface.trim();
   const morph = token.morphology ?? {};
-  const strong = morph.extra?.strong;
+  const strong = strongEntryOf(token) ? morph.extra?.strong : undefined;
   const lemma = token.lemma?.trim() || token.surface.trim();
   const setMorph = (key: keyof Morphology, value: string) => {
     const next: Morphology = { ...morph };
