@@ -43,8 +43,25 @@ export function getIssuesForPassage(doc: KrDocument): ContestedSyntaxIssue[] {
   // it spans, so the badge / panel appear on both sides of the boundary (e.g.
   // Romans 9:5 shows on the 9:3–5 sentence and on the doxology sentence alike).
   return allContestedIssues().filter(
-    (i) => i.passageId === doc.id || (i.mergePassageIds?.includes(doc.id) ?? false),
+    (i) => i.mergePassageIds?.includes(doc.id) || (i.passageId === doc.id && fitsDocument(i, doc)),
   );
+}
+
+/**
+ * Whether any reading of an issue can show a difference on this document. A guide
+ * may ship a merged document under the same id as the plain sentence (SBLGNT
+ * Romans 9:5); on the plain one the relations its overlay moves do not exist.
+ */
+function fitsDocument(issue: ContestedSyntaxIssue, doc: KrDocument): boolean {
+  const readings = getAlternateReadings(issue.id);
+  const relations = new Set(doc.syntax.relations.map((r) => r.id));
+  return !readings.length || readings.some((r) => {
+    // An overlay that adds something, or none at all, does not hang on old ids.
+    const { nodes, relations: ops } = r.syntaxPatch ?? {};
+    const moved = Object.keys(ops?.update ?? {});
+    if (!moved.length || ops?.upsert?.length || nodes?.upsert?.length) return true;
+    return moved.some((id) => relations.has(id));
+  });
 }
 
 /**

@@ -4,7 +4,7 @@
  *   - every passageId loads,
  *   - every affected token/node/relation id exists in that passage,
  *   - every alternate references a real issue and the same passage,
- *   - every syntax overlay applies and lays out without throwing.
+ *   - every syntax overlay changes something, and lays out without throwing.
  * It also WARNS when an overlay leaves a node with two heads or makes a loop.
  *
  * Offline passages (fixtures + bundled Philippians) always check; network
@@ -211,6 +211,8 @@ async function checkRegistry(
       // preview + layout must not throw
       try {
         const preview = applyAlternateReadingPreview(doc, reading);
+        if (reading.syntaxPatch && JSON.stringify(preview.syntax) === JSON.stringify(doc.syntax))
+          fail(`reading ${reading.id} changes nothing`);
         // One head per node and no loop, counting only what the overlay itself broke.
         const before = new Set(structureFaults(doc));
         const broken = structureFaults(preview).filter((f) => !before.has(f));
