@@ -1,6 +1,6 @@
 import { memo, useCallback, useMemo, useRef, useState } from 'react';
 import type { DiscourseRow } from '@/domain/discourse';
-import { formatRange, MAX_USER_INDENT, MIN_USER_INDENT } from '@/domain/discourse';
+import { formatRange, refLabel as refLabelOf, MAX_USER_INDENT, MIN_USER_INDENT } from '@/domain/discourse';
 import type { DiscourseToken, DiscourseUnit } from '@/domain/schema';
 import type { DiscourseViewToggles } from '@/state';
 import { highlightColor as categoryColor } from '@/ui/sermon/highlights';
@@ -627,7 +627,7 @@ export const DiscourseUnitBlock = memo(function DiscourseUnitBlock({
               title={
                 i === 0
                   ? 'A unit cannot start empty — pick a later word'
-                  : `Start the new unit at “${t.surface}” (${t.ref})`
+                  : `Start the new unit at “${t.surface}” (${refLabelOf(t.ref)})`
               }
               onClick={(e) => {
                 e.stopPropagation();
