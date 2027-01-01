@@ -1,5 +1,5 @@
 import type { KrDocument, Morphology, PartOfSpeech } from '@/domain/schema';
-import { SCHEMA_VERSION } from '@/domain/schema';
+import { MorphologySchema, SCHEMA_VERSION } from '@/domain/schema';
 import {
   captureSourceConstituency,
   parseXml,
@@ -65,7 +65,8 @@ function heMorphOf(w: Element): Morphology | undefined {
   let any = false;
   for (const k of HE_MORPH_KEYS) {
     const v = w.getAttribute(k);
-    if (v) {
+    // Some words carry "unknown: x", which the document schema rejects.
+    if (v && MorphologySchema.shape[k].safeParse(v).success) {
       (m as Record<string, string>)[k] = v;
       any = true;
     }

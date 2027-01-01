@@ -215,7 +215,7 @@ export function DiscourseRangeSelector() {
               >
                 <option value="">Chapter…</option>
                 {chapters.map((c) => (
-                  <option key={c} value={c}>Chapter {c}</option>
+                  <option key={c} value={c}>{c === 0 ? 'Prologue' : `Chapter ${c}`}</option>
                 ))}
               </select>
             </label>

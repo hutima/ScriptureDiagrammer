@@ -1,6 +1,6 @@
-import { MorphologySchema, type KrDocument, type Token } from '@/domain/schema';
+import type { KrDocument } from '@/domain/schema';
 import { bsbHebrewKeys } from './bsbVersification';
-import { lxxToBsb, type LxxVerseMap } from './lxxVerseMap';
+import { lxxToBsb, type BsbVerseRef, type LxxVerseMap } from './lxxVerseMap';
 import { loadOtChapter, type OtBook } from './ot';
 import { combinePassage } from './passage';
 import { loadSweteBooks, loadSweteChapter, loadSweteTrees } from './swete';
@@ -31,14 +31,15 @@ function ranges(refs: string[]): string {
     .join(', ');
 }
 
-/** Some Aramaic words carry "unknown: x" as a feature, which combining sentences rejects. */
-function validFeatures(token: Token): Token {
-  if (!token.morphology) return token;
-  const morphology = { ...token.morphology };
-  for (const key of ['gender', 'number', 'person'] as const) {
-    if (!MorphologySchema.shape[key].safeParse(morphology[key]).success) delete morphology[key];
-  }
-  return { ...token, morphology };
+/**
+ * The Hebrew "chapter.verse" keys of an English verse. A psalm's title can be a
+ * Hebrew verse of its own ahead of verse 1, and goes with it.
+ */
+function hebrewKeys({ code, chapter, verse }: BsbVerseRef): string[] {
+  const keys = bsbHebrewKeys(code, chapter, verse);
+  if (code !== 'PSA' || verse !== 1) return keys;
+  const [c, first] = keys[0]!.split('.').map(Number) as [number, number];
+  return [...Array.from({ length: first - 1 }, (_, i) => `${c}.${i + 1}`), ...keys];
 }
 
 const verseOfToken = (ref = '') => /\s(\d+:\d+)!/.exec(ref)?.[1];
@@ -56,7 +57,7 @@ export async function loadSweteHebrew(source: KrDocument): Promise<Counterpart> 
     const key = `${book.num}.${chapter}`;
     if (!chapters.has(key)) {
       chapters.set(key, loadOtChapter(book, chapter).then((docs) => {
-        if (docs.length) return docs.map((d) => ({ ...d, tokens: d.tokens.map(validFeatures) }));
+        if (docs.length) return docs;
         throw new Error(`Could not load ${book.name} ${chapter}. Try again.`);
       }));
     }
@@ -70,7 +71,7 @@ export async function loadSweteHebrew(source: KrDocument): Promise<Counterpart> 
     for (const ref of lxxToBsb(map, v.work, v.chapter, v.verse)) {
       const book = otBook(ref.code);
       if (!book) continue;
-      for (const key of bsbHebrewKeys(ref.code, ref.chapter, ref.verse)) {
+      for (const key of hebrewKeys(ref)) {
         const [chapter, verse] = key.split('.').map(Number) as [number, number];
         if (chapter > book.chapters) continue;
         const wanted = `${chapter}:${verse}`;
@@ -122,13 +123,7 @@ function greekIndex(map: LxxVerseMap, trees: SweteTrees): Map<string, string[]> 
     for (const greek of refs) {
       const verse = greek.slice(greek.indexOf(':') + 1);
       for (const ref of lxxToBsb(map, trees.work, sweteChapterOfRef(greek), verse)) {
-        const keys = bsbHebrewKeys(ref.code, ref.chapter, ref.verse);
-        // A psalm's title can be a Hebrew verse of its own, ahead of English verse 1.
-        if (ref.code === 'PSA' && ref.verse === 1) {
-          const [chapter, first] = keys[0]!.split('.').map(Number) as [number, number];
-          for (let v = 1; v < first; v++) keys.push(`${chapter}.${v}`);
-        }
-        for (const key of keys) {
+        for (const key of hebrewKeys(ref)) {
           const at = `${ref.code} ${key.replace('.', ':')}`;
           index.set(at, [...(index.get(at) ?? []), greek]);
         }
