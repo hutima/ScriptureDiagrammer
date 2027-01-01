@@ -9,8 +9,9 @@ import {
   SYNTAX_SOURCES,
   type SyntaxSourceId,
 } from '@/io';
-import { loadSweteHebrew } from '@/io/sweteHebrew';
+import { loadHebrewSwete, loadSweteHebrew } from '@/io/sweteHebrew';
 import { sweteRefOfTitle } from '@/io/sweteExpand';
+import { SWETE_CREDIT } from '@/io/sweteCredit';
 import { StaticDiagramFrame } from '@/ui/contested/StaticDiagramFrame';
 import { useLinkedDiagramView } from '@/ui/contested/useLinkedDiagramView';
 
@@ -20,7 +21,8 @@ import { useLinkedDiagramView } from '@/ui/contested/useLinkedDiagramView';
  * the right, in the SAME diagram mode with linked scrolling. The right pane's
  * parse is loaded on demand (and aligned, for OpenText) and re-loads when the
  * passage or the chosen secondary source changes. A Septuagint passage is
- * paired with the Hebrew of the same verses instead (`loadSweteHebrew`).
+ * paired with the Hebrew of the same verses instead (`loadSweteHebrew`), and a
+ * Hebrew passage with the Septuagint (`loadHebrewSwete`).
  */
 export function SourceCompareView() {
   const doc = useEditorStore((s) => s.doc);
@@ -30,11 +32,14 @@ export function SourceCompareView() {
   const setCompareSource = useEditorStore((s) => s.setCompareSource);
   const toggleSourceCompare = useEditorStore((s) => s.toggleSourceCompare);
 
-  const primary = sourceOfDoc(doc);
+  const hebrew = doc.language === 'hbo';
+  const primary = hebrew ? 'macula-hebrew-wlc-lowfat' : sourceOfDoc(doc);
   const swete = primary === 'swete-lxx-lowfat';
-  // The Hebrew reads the other way, so its scrolling starts unlinked.
+  // Greek and Hebrew: a fixed pair of texts instead of a choice of parses.
+  const paired = swete || hebrew;
+  // The two read opposite ways, so their scrolling starts unlinked.
   const [linkChoice, setLinked] = useState<boolean>();
-  const linked = linkChoice ?? !swete;
+  const linked = linkChoice ?? !paired;
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<{
     for?: KrDocument;
@@ -50,8 +55,8 @@ export function SourceCompareView() {
   useEffect(() => {
     let live = true;
     setState({ doc: null, loading: true, error: null });
-    if (swete) {
-      loadSweteHebrew(doc).then(
+    if (paired) {
+      (swete ? loadSweteHebrew : loadHebrewSwete)(doc).then(
         (h) => live && setState({
           for: doc, doc: h.doc, loading: false, error: h.doc ? null : h.note ?? null,
           reference: h.reference, note: h.note,
@@ -77,14 +82,15 @@ export function SourceCompareView() {
     return () => {
       live = false;
     };
-  }, [secondary, doc, swete, attempt]);
+  }, [secondary, doc, swete, paired, attempt]);
 
   const { leftRef, rightRef, onLeftScroll, onRightScroll } = useLinkedDiagramView(linked);
 
   const gloss = glossMode && diagramMode !== 'morphology';
   const leftDoc = useMemo(() => (gloss ? glossDoc(doc) : doc), [gloss, doc]);
-  // Never show the Hebrew of the passage that was open before.
-  const loaded = swete && state.for !== doc ? null : state.doc;
+  // Never show the text of the passage that was open before.
+  const stale = paired && state.for !== doc;
+  const loaded = stale ? null : state.doc;
   const rightDoc = useMemo(
     () => (loaded ? (gloss ? glossDoc(loaded) : loaded) : null),
     [gloss, loaded],
@@ -94,14 +100,20 @@ export function SourceCompareView() {
     const el = rightRef.current;
     if (el && rightDoc?.language === 'hbo') el.scrollLeft = el.scrollWidth;
   }, [rightDoc, diagramMode, rightRef]);
+  useLayoutEffect(() => {
+    const el = leftRef.current;
+    if (el && leftDoc.language === 'hbo') el.scrollLeft = el.scrollWidth;
+  }, [leftDoc, diagramMode, leftRef]);
 
   // Each pane is labelled with its source AND the verses it actually spans —
   // the two sources split sentences differently, so the references can differ
   // (OpenText 1:9–10 vs the Nestle1904 1:7–10 sentence that contains it).
   const verseOf = (title: string) => title.replace(/^.*?(\d+:\d+(?:[–-]\d+)?)\s*$/, '$1');
   const leftTitle = `${sourceLabel(primary)} · ${swete ? sweteRefOfTitle(doc.title) : verseOf(doc.title)}`;
-  const rightLabel = sourceLabel(swete ? 'macula-hebrew-wlc-lowfat' : secondary);
-  const rightTitle = swete
+  const rightLabel = sourceLabel(
+    swete ? 'macula-hebrew-wlc-lowfat' : hebrew ? 'swete-lxx-lowfat' : secondary,
+  );
+  const rightTitle = paired
     ? [rightLabel, state.reference, state.note].filter(Boolean).join(' · ')
     : state.doc
       ? `${sourceLabel(secondary)} · ${verseOf(state.doc.title)}`
@@ -111,9 +123,12 @@ export function SourceCompareView() {
     <div className="variant-compare">
       <div className="variant-compare-bar">
         <span className="vc-compare-title">
-          {swete ? 'Comparing with Hebrew' : 'Comparing sources'} · <strong>{doc.title}</strong>
+          {swete ? 'Comparing with Hebrew' : hebrew ? 'Comparing with Septuagint' : 'Comparing sources'} · <strong>{doc.title}</strong>
         </span>
-        {!swete && (
+        {hebrew && (
+          <a href={SWETE_CREDIT[1]} target="_blank" rel="noreferrer">Swete credits</a>
+        )}
+        {!paired && (
           <label className="field inline">
             <span>Right pane</span>
             <select value={secondary} onChange={(e) => setCompareSource(e.target.value as SyntaxSourceId)}>
@@ -138,6 +153,8 @@ export function SourceCompareView() {
       </div>
       <div className="variant-compare-frames">
         <StaticDiagramFrame
+          // A new frame per script, so one's scroll position never carries to the other.
+          key={leftDoc.language}
           ref={leftRef}
           doc={leftDoc}
           mode={diagramMode}
@@ -156,8 +173,8 @@ export function SourceCompareView() {
           <div className="vc-frame">
             <div className="vc-frame-head">{rightLabel}</div>
             <div className="vc-frame-scroll vc-frame-empty">
-              {state.loading || (swete && state.for !== doc) ? 'Loading…' : state.error ?? 'No comparison available.'}
-              {swete && state.failed && (
+              {state.loading || stale ? 'Loading…' : state.error ?? 'No comparison available.'}
+              {!stale && state.failed && (
                 <button className="mini" onClick={() => setAttempt((n) => n + 1)}>
                   Try again
                 </button>

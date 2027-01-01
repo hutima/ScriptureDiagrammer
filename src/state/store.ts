@@ -1562,8 +1562,9 @@ export const useEditorStore = create<EditorStore>((set, get) => {
       const next = on ?? !cur.on;
       // When switching on, default the secondary pane to the OTHER source than
       // the one the open passage came from, so the two panes differ by default.
+      // (Hebrew has one source, so it leaves the choice alone.)
       const source =
-        next && cur.source === sourceOfDoc(get().doc)
+        next && get().doc.language !== 'hbo' && cur.source === sourceOfDoc(get().doc)
           ? cur.source === 'opentext'
             ? 'macula-greek-nestle1904-lowfat'
             : 'opentext'
