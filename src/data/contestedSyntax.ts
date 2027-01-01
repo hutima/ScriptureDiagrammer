@@ -265,9 +265,13 @@ const RAW = {
     },
 
     // ─────────────────── Genesis 1:1 (syntax — Hebrew) ───────────────────
+    // A MERGE ISSUE: on the construct reading v. 1 is only the “when” of a main
+    // clause in a later verse, so vv. 1–3 are shown as one document (ids `s0_…`
+    // for v. 1, `s1_…` for v. 2, `s2_…` for v. 3, joined by `disc_rN`).
     {
       id: 'iss_gen_1_1_construct',
       passageId: 'wlc_genesis_1_0',
+      mergePassageIds: ['wlc_genesis_1_0', 'wlc_genesis_1_1', 'wlc_genesis_1_2'],
       verseRef: 'Genesis 1:1',
       kind: 'clauseBoundary',
       sourceType: 'syntax-only',
@@ -275,22 +279,22 @@ const RAW = {
       label: 'בְּרֵאשִׁית — absolute or construct',
       shortLabel: 'בְּרֵאשִׁית',
       summary:
-        'The base tree reads v.1 as an independent clause: “In the beginning God created the heavens and the earth,” with בְּרֵאשִׁית a temporal adjunct. An alternate reads בְּרֵאשִׁית as a construct governing the verb — “When God began to create…” — making v.1 a dependent temporal clause.',
+        'The base tree reads v. 1 as an independent clause: “In the beginning God created the heavens and the earth,” with בְּרֵאשִׁית a temporal adjunct. The alternates read רֵאשִׁית as a construct noun governing the whole clause that follows — “When God began to create the heavens and the earth…” — so that v. 1 only says when, and the main clause comes later: in v. 2 (“the earth was…”) or in v. 3 (“God said…”). Verses 1–3 are shown together for that reason.',
       affectedTokenIds: [
-        't_o010010010011',
-        't_o010010010012',
-        't_o010010010021',
-        't_o010010010031',
+        's0_t_o010010010011',
+        's0_t_o010010010012',
+        's0_t_o010010010021',
+        's0_t_o010010010031',
       ],
-      affectedNodeIds: ['cl_h0_0', 'w_o010010010012', 'w_o010010010021'],
-      affectedRelationIds: ['r_h0_1', 'r_h0_3'],
+      affectedNodeIds: ['s0_cl_h0_0', 's0_w_o010010010011', 's0_w_o010010010012'],
+      affectedRelationIds: ['disc_r0', 's0_r_h0_3'],
       defaultReading: {
         label: 'Absolute (“In the beginning, God created…”)',
-        description: 'v.1 is a complete independent clause; בְּרֵאשִׁית is a temporal adjunct.',
+        description: 'v. 1 is a complete independent clause; בְּרֵאשִׁית is a temporal adjunct.',
         parseSummary: 'independent clause · בָּרָא = main verb',
       },
-      alternateReadingIds: ['alt_gen_1_1_construct'],
-      bibliography: ['Rashi on Genesis 1:1; NJPS / NRSV margins.'],
+      alternateReadingIds: ['alt_gen_1_1_construct_v3', 'alt_gen_1_1_construct_v2'],
+      bibliography: ['Rashi on Genesis 1:1; NJPS.', 'Ibn Ezra on Genesis 1:1.'],
     },
 
     // ─────────────────── 1 Timothy 3:16 (textual variant) ───────────────────
@@ -1150,33 +1154,74 @@ const RAW = {
       },
     },
 
-    // Genesis 1:1
+    // Genesis 1:1 — רֵאשִׁית governs the clause of v. 1 (verb, subject and object
+    // together), and the בְּ phrase modifies a main clause in a later verse. Every
+    // step MOVES an existing relation, so each word keeps exactly one head.
     {
-      id: 'alt_gen_1_1_construct',
+      id: 'alt_gen_1_1_construct_v3',
       issueId: 'iss_gen_1_1_construct',
       passageId: 'wlc_genesis_1_0',
-      label: 'Construct — “When God began to create…”',
-      shortLabel: 'construct',
-      interpretation: 'v.1 is a dependent temporal clause.',
+      label: 'Construct, main clause in v. 3 — “When God began to create… God said”',
+      shortLabel: 'construct → v. 3',
+      interpretation: 'v. 1 is a temporal phrase with “God said” (v. 3); v. 2 is a parenthesis.',
       description:
-        'בְּרֵאשִׁית is taken as a construct governing the verbal clause, so v.1 reads “When God began to create the heavens and the earth…” as a temporal clause.',
+        'רֵאשִׁית is a construct noun whose genitive is the whole clause “God created the heavens and the earth” (literally “in the beginning of God’s creating…”). The phrase says when “God said” (v. 3) happened, and v. 2 describes the state of the earth in between: “When God began to create the heavens and the earth — the earth being formless… — God said, ‘Let there be light.’” So Rashi; NJPS translates this way.',
       sourceType: 'syntax-only',
       confidence: 'medium',
       syntaxPatch: {
-        nodes: {
-          update: { cl_h0_0: { clauseType: 'adverbial' } },
-        },
+        nodes: { update: { s0_cl_h0_0: { clauseType: 'complement' } } },
         relations: {
-          upsert: [
-            {
-              id: 'alt_gen11_construct_rel',
+          update: {
+            disc_r0: {
+              headId: 's0_w_o010010010012',
               type: 'genitive',
-              headId: 'w_o010010010012',
-              dependentId: 'w_o010010010021',
-              label: 'construct (“in the beginning of [God’s] creating”)',
+              label: 'construct',
               provenance: MANUAL_LOW,
             },
-          ],
+            s0_r_h0_3: {
+              headId: 's2_cl_h2_1',
+              type: 'adverbial',
+              label: 'when',
+              provenance: MANUAL_LOW,
+            },
+            disc_r1: {
+              headId: 's2_cl_h2_1',
+              type: 'adjunct',
+              label: 'parenthesis',
+              provenance: MANUAL_LOW,
+            },
+          },
+        },
+      },
+    },
+    {
+      id: 'alt_gen_1_1_construct_v2',
+      issueId: 'iss_gen_1_1_construct',
+      passageId: 'wlc_genesis_1_0',
+      label: 'Construct, main clause in v. 2 — “When God began to create… the earth was”',
+      shortLabel: 'construct → v. 2',
+      interpretation: 'v. 1 is a temporal phrase with “the earth was…” (v. 2).',
+      description:
+        'רֵאשִׁית is a construct noun whose genitive is the whole clause “God created the heavens and the earth”, and the phrase belongs to the first clause of v. 2: “When God began to create the heavens and the earth, the earth was formless and empty…” Verse 3 then begins a new sentence. So Ibn Ezra.',
+      sourceType: 'syntax-only',
+      confidence: 'medium',
+      syntaxPatch: {
+        nodes: { update: { s0_cl_h0_0: { clauseType: 'complement' } } },
+        relations: {
+          update: {
+            disc_r0: {
+              headId: 's0_w_o010010010012',
+              type: 'genitive',
+              label: 'construct',
+              provenance: MANUAL_LOW,
+            },
+            s0_r_h0_3: {
+              headId: 's1_cl_h1_1',
+              type: 'adverbial',
+              label: 'when',
+              provenance: MANUAL_LOW,
+            },
+          },
         },
       },
     },

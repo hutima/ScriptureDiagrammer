@@ -1,9 +1,10 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { useEditorStore } from '@/state';
 import { glossDoc } from '@/domain/model';
 import { getReadingById, diffBaseAndAlternate, alignedDiff } from '@/domain/contested';
 import { StaticDiagramFrame } from './StaticDiagramFrame';
 import { BlockOutlineFrame } from './BlockOutlineFrame';
+import { useReadingEdge } from './useReadingEdge';
 
 /**
  * Single-frame alternate preview (mobile and desktop default). The one diagram
@@ -41,6 +42,9 @@ export function SinglePreviewView() {
     [gloss, previewDoc],
   );
 
+  const frameRef = useRef<HTMLDivElement>(null);
+  const rtl = useReadingEdge(frameRef, variantShow, diagramMode);
+
   if (!previewDoc || !reading || !variantShow) return null;
 
   return (
@@ -62,7 +66,7 @@ export function SinglePreviewView() {
           title=""
         />
       ) : (
-        <StaticDiagramFrame doc={variantShow} mode={diagramMode} diff={diff} title="" />
+        <StaticDiagramFrame ref={frameRef} rtl={rtl} doc={variantShow} mode={diagramMode} diff={diff} title="" />
       )}
     </div>
   );

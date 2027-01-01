@@ -5,6 +5,7 @@
  *   - every affected token/node/relation id exists in that passage,
  *   - every alternate references a real issue and the same passage,
  *   - every syntax overlay applies and lays out without throwing.
+ * It also WARNS when an overlay leaves a node with two heads or makes a loop.
  *
  * Offline passages (fixtures + bundled Philippians) always check; network
  * passages (other GNT books, WLC chapters) check when the source is reachable.
@@ -31,6 +32,7 @@ const { sampleDocuments } = await import('../src/fixtures/index.ts');
 const { contestedRegistry } = await import('../src/data/contestedSyntax.ts');
 const { contestedRegistrySblgnt } = await import('../src/data/contestedSyntaxSblgnt.ts');
 const { applyAlternateReadingPreview } = await import('../src/domain/contested/apply.ts');
+const { structureFaults } = await import('../src/domain/contested/structure.ts');
 const { layoutForMode } = await import('../src/domain/layout/index.ts');
 const { combinePassage } = await import('../src/io/passage.ts');
 const { guidedDocuments } = await import('../src/fixtures/guided/index.ts');
@@ -209,6 +211,10 @@ async function checkRegistry(
       // preview + layout must not throw
       try {
         const preview = applyAlternateReadingPreview(doc, reading);
+        // One head per node and no loop, counting only what the overlay itself broke.
+        const before = new Set(structureFaults(doc));
+        const broken = structureFaults(preview).filter((f) => !before.has(f));
+        for (const f of broken) console.warn(`  ⚠ structure: ${reading.id}: ${f}`);
         for (const mode of ['kellogg-reed', 'phrase-block', 'dependency', 'morphology'] as const) {
           layoutForMode(mode, preview, preview.layoutHints);
         }

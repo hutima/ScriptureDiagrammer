@@ -115,7 +115,7 @@ const indexes = new WeakMap<SweteTrees, Map<string, string[]>>();
  * the book is run through the same steps as `loadSweteHebrew`, so the two
  * directions agree, unlisted (same number) verses included.
  */
-function greekIndex(map: LxxVerseMap, trees: SweteTrees): Map<string, string[]> {
+export function greekIndex(map: LxxVerseMap, trees: SweteTrees): Map<string, string[]> {
   let index = indexes.get(trees);
   if (!index) {
     index = new Map();
@@ -167,8 +167,9 @@ export async function loadHebrewSwete(source: KrDocument): Promise<Counterpart> 
     for (const chapter of chapters) {
       for (const sentence of await loadSweteChapter(book, chapter)) {
         const refs = sentence.tokens.map((t) => t.morphology?.extra?.ref);
-        // A sentence crossing a chapter is listed in both.
-        if (refs.some((r) => wanted.has(greekRef(r)))) held.set(refs[0]!, sentence);
+        // A sentence crossing a chapter is listed in both. Its first word's id tells
+        // it apart; the word numbers in the references start again in each sentence.
+        if (refs.some((r) => wanted.has(greekRef(r)))) held.set(sentence.tokens[0]!.id, sentence);
       }
     }
     if (!held.size) continue;

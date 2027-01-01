@@ -2543,7 +2543,7 @@ button.mc-code.glossed:hover {
 .preview-pill-variant { color: var(--danger); font-weight: 600; }
 .preview-pill .mini { margin-left: auto; }
 
-/* ---- Side-by-side comparison ---- */
+/* ---- Stacked comparison (one pane above the other: diagrams run sideways) ---- */
 .variant-compare { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .variant-compare-bar {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
@@ -2551,14 +2551,14 @@ button.mc-code.glossed:hover {
 }
 .vc-compare-title { font-size: 13px; color: var(--ink-soft); }
 .vc-compare-actions { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-/* `grid-template-rows: minmax(0,1fr)` is essential: without a bounded row the
+/* The `minmax(0,1fr)` rows are essential: without bounded rows the
    frames grow to content height and the scroll container never overflows
    vertically (you could only scroll horizontally). */
 .variant-compare-frames {
-  display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr);
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr));
   gap: 1px; flex: 1; min-height: 0; background: var(--line);
 }
-.vc-frame { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--paper); }
+.vc-frame { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--paper); }
 .vc-frame-head {
   font-size: 12px; font-weight: 600; color: var(--ink-soft);
   padding: 6px 10px; border-bottom: 1px solid var(--line); background: var(--panel);
@@ -2570,6 +2570,16 @@ button.mc-code.glossed:hover {
    mouse pointer, so the two pan paths never fight on a touchscreen. */
 .vc-frame-scroll { overflow: auto; flex: 1; min-height: 0; padding: 8px; cursor: grab; touch-action: pan-x pan-y; }
 .vc-frame-scroll:active { cursor: grabbing; }
+.vc-tappable [data-node-id] { cursor: pointer; }
+.vc-selected-rect { fill: color-mix(in srgb, var(--hl, #17935a) 30%, transparent); }
+/* The counterpart, in the other text, of the word selected or pointed at. */
+.vc-linked-rect { fill: color-mix(in srgb, #2563eb 20%, transparent); stroke: #2563eb; stroke-width: 1; }
+.vc-links-note { font-size: 12px; color: var(--muted); }
+.kr-reveal-counterpart { margin-top: 3px; color: #a9c7ff; }
+/* The comparison's word card sits in the pane its word is in, in the half the
+   word is not, so it never covers the word just tapped. */
+.vc-reveal { left: 14px; right: auto; transform: none; max-width: min(360px, calc(50% - 20px)); }
+.vc-reveal.at-right { left: auto; right: 22px; }
 /* The block outline is HTML — native scroll, no drag-pan/grab. */
 .bdf-scroll { cursor: default; touch-action: auto; }
 .vc-link-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-soft); }
@@ -2620,7 +2630,6 @@ button.mc-code.glossed:hover {
 
 @media (max-width: 767px) {
   .contested-drawer { width: 100%; }
-  .variant-compare-frames { grid-template-columns: 1fr; }
 }
 
 /* ---- Responsive helpers ---- */

@@ -1,7 +1,7 @@
 import { useCallback, useRef } from 'react';
 
 /**
- * Linked scrolling for the side-by-side comparison: scrolling one frame scrolls
+ * Linked scrolling for the stacked comparison: scrolling one frame scrolls
  * the other to the same offset, so the same region of the passage stays visible
  * in both. A re-entrancy guard stops the two onScroll handlers from ping-ponging.
  * Pan/zoom sync of the SVG itself is a later enhancement — linked scroll first.

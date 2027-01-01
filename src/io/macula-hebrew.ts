@@ -1,4 +1,5 @@
 import type { KrDocument, Morphology, PartOfSpeech } from '@/domain/schema';
+import type { HebrewLinkWord } from './lxxHebrewLinks';
 import { MorphologySchema, SCHEMA_VERSION } from '@/domain/schema';
 import {
   captureSourceConstituency,
@@ -236,4 +237,28 @@ function hebrewVerseRef(sentence: Element): string | undefined {
 
 function slug(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
+/**
+ * The words of a chapter for `linkVerse`, by verse ("GEN 1:1"), in text order and
+ * with the Septuagint word MACULA tags each with. Read straight from the file: the
+ * documents leave the tags out, because they are saved with the reader's work.
+ */
+export function hebrewLinkWords(xml: string): Map<string, HebrewLinkWord[]> {
+  const words = Array.from(parseXml(xml).getElementsByTagName('w'))
+    .map((w) => ({ w, id: w.getAttribute('xml:id') ?? '' }))
+    .sort((a, b) => (a.id < b.id ? -1 : 1));
+  const verses = new Map<string, HebrewLinkWord[]>();
+  for (const { w, id } of words) {
+    const verse = (w.getAttribute('ref') ?? '').split('!')[0]!;
+    const list = verses.get(verse) ?? [];
+    verses.set(verse, list);
+    const text = (name: string) => w.getAttribute(name) ?? undefined;
+    list.push({
+      id, verse, place: list.length + 1, form: (w.textContent ?? '').trim(),
+      strong: text('strongnumberx'), greek: text('greek'), greekStrong: text('greekstrong'),
+      kind: text('class'), written: (w.getAttribute('ref') ?? '').split('!')[1],
+    });
+  }
+  return verses;
 }

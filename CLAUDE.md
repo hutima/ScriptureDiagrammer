@@ -361,7 +361,7 @@ construal), or a `textualVariant` (different wording — NEVER merged into the b
 tokens). Helpers live in `domain/contested` (registry access,
 `applyAlternateReadingPreview`, `canAdopt`/`adoptAlternateReading`,
 `diffBaseAndAlternate`); UI in `ui/contested` (badge, mobile bar/sheet, desktop
-drawer, single-frame preview, side-by-side `VariantComparisonView` with linked
+drawer, single-frame preview, stacked `VariantComparisonView` with linked
 scroll + difference highlighting, and a Phrase/Block outline diff that crosses out
 a moved row's old position). Preview NEVER persists; only an explicit adopt writes
 a patch.

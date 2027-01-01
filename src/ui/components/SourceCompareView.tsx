@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useEditorStore } from '@/state';
-import { glossDoc } from '@/domain/model';
+import { describeFunction, glossDoc } from '@/domain/model';
 import type { KrDocument } from '@/domain/schema';
 import {
   loadSourcePassage,
@@ -10,19 +10,29 @@ import {
   type SyntaxSourceId,
 } from '@/io';
 import { loadHebrewSwete, loadSweteHebrew } from '@/io/sweteHebrew';
+import { linkedNodes, linkOfNode, loadWordLinks, type WordLinks } from '@/io/sweteLinks';
 import { sweteRefOfTitle } from '@/io/sweteExpand';
 import { SWETE_CREDIT } from '@/io/sweteCredit';
 import { StaticDiagramFrame } from '@/ui/contested/StaticDiagramFrame';
 import { useLinkedDiagramView } from '@/ui/contested/useLinkedDiagramView';
+import { isFlippable, useReadingEdge } from '@/ui/contested/useReadingEdge';
+import { WordDetailCard } from './WordDetailCard';
 
 /**
- * Desktop side-by-side comparison of TWO syntax SOURCES for the current passage:
- * the source the passage is open from on the left, a second selectable source on
- * the right, in the SAME diagram mode with linked scrolling. The right pane's
+ * Desktop comparison of TWO syntax SOURCES for the current passage: the source
+ * the passage is open from on top, a second selectable source below it, in the
+ * SAME diagram mode with linked scrolling. ("left"/"right" in the names here and
+ * in `useLinkedDiagramView` are the first and second pane.) The lower pane's
  * parse is loaded on demand (and aligned, for OpenText) and re-loads when the
  * passage or the chosen secondary source changes. A Septuagint passage is
  * paired with the Hebrew of the same verses instead (`loadSweteHebrew`), and a
  * Hebrew passage with the Septuagint (`loadHebrewSwete`).
+ *
+ * A word can be selected in either pane. The upper pane shows the open document,
+ * so its selection IS the store's; the lower pane's document is not in the store,
+ * so its selection lives here, where no editing action can reach it. Between
+ * Greek and Hebrew, the word selected (or under the mouse) also marks the word it
+ * is linked to in the other pane (`loadWordLinks`).
  */
 export function SourceCompareView() {
   const doc = useEditorStore((s) => s.doc);
@@ -31,6 +41,13 @@ export function SourceCompareView() {
   const secondary = useEditorStore((s) => s.sourceCompare.source);
   const setCompareSource = useEditorStore((s) => s.setCompareSource);
   const toggleSourceCompare = useEditorStore((s) => s.toggleSourceCompare);
+
+  const flipDiagram = useEditorStore((s) => s.flipDiagram);
+  const setFlipDiagram = useEditorStore((s) => s.setFlipDiagram);
+  const selection = useEditorStore((s) => s.selection);
+  const select = useEditorStore((s) => s.select);
+  const linking = useEditorStore((s) => s.linking);
+  const relinkTo = useEditorStore((s) => s.relinkTo);
 
   const hebrew = doc.language === 'hbo';
   const primary = hebrew ? 'macula-hebrew-wlc-lowfat' : sourceOfDoc(doc);
@@ -95,15 +112,95 @@ export function SourceCompareView() {
     () => (loaded ? (gloss ? glossDoc(loaded) : loaded) : null),
     [gloss, loaded],
   );
-  // A right-to-left diagram is read from its right edge.
-  useLayoutEffect(() => {
-    const el = rightRef.current;
-    if (el && rightDoc?.language === 'hbo') el.scrollLeft = el.scrollWidth;
-  }, [rightDoc, diagramMode, rightRef]);
-  useLayoutEffect(() => {
-    const el = leftRef.current;
-    if (el && leftDoc.language === 'hbo') el.scrollLeft = el.scrollWidth;
-  }, [leftDoc, diagramMode, leftRef]);
+  const upperRtl = useReadingEdge(leftRef, leftDoc, diagramMode);
+  const lowerRtl = useReadingEdge(rightRef, rightDoc, diagramMode);
+
+  // ---- word selection: one word at a time across the two panes -----------
+  const [lowerPick, setLowerPick] = useState<{ open: KrDocument; doc: KrDocument; nodeId: string } | null>(null);
+  const [cardSide, setCardSide] = useState<'left' | 'right'>('right');
+  const upperId = selection.nodeId;
+  const lowerId = lowerPick && lowerPick.open === doc && lowerPick.doc === loaded && !upperId ? lowerPick.nodeId : undefined;
+  // A word picked elsewhere (the verses strip, the relations list) replaces the
+  // lower pane's.
+  useEffect(() => {
+    if (upperId) setLowerPick(null);
+  }, [upperId]);
+  useEffect(() => {
+    if (!lowerId) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setLowerPick(null);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [lowerId]);
+  // ---- word links between the two texts ----------------------------------
+  const [links, setLinks] = useState<{ of: KrDocument; map: WordLinks | null } | null>(null);
+  useEffect(() => {
+    if (!paired || !loaded) return;
+    let live = true;
+    loadWordLinks(doc, loaded).then(
+      (map) => live && setLinks({ of: loaded, map }),
+      () => live && setLinks({ of: loaded, map: null }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [paired, doc, loaded]);
+  const linksHere = paired && links?.of === loaded ? links : null;
+  const [hover, setHover] = useState<{ upper: boolean; nodeId: string } | null>(null);
+  const [upperLinked, lowerLinked] = useMemo(() => {
+    const map = linksHere?.map;
+    const active = hover ?? (upperId ? { upper: true, nodeId: upperId } : lowerId ? { upper: false, nodeId: lowerId } : null);
+    if (!map || !loaded || !active) return [];
+    const keys = linkOfNode(map, active.upper ? doc : loaded, active.nodeId)?.keys ?? [];
+    return active.upper ? [undefined, linkedNodes(loaded, keys)] : [linkedNodes(doc, keys), undefined];
+  }, [linksHere, hover, upperId, lowerId, doc, loaded]);
+  // Selecting a word brings its counterpart into view. Not while the scrolling is
+  // linked: that would move the word just tapped.
+  const pickedId = upperId ?? lowerId;
+  useEffect(() => {
+    if (linked || !pickedId || !linksHere?.map) return;
+    const pane = (upperId ? rightRef : leftRef).current;
+    const word = pane?.querySelector('.vc-linked-rect');
+    if (!pane || !word) return;
+    const box = pane.getBoundingClientRect();
+    const at = word.getBoundingClientRect();
+    if (at.left < box.left || at.right > box.right) pane.scrollLeft += at.left - box.left - box.width / 2;
+    if (at.top < box.top || at.bottom > box.bottom) pane.scrollTop += at.top - box.top - box.height / 2;
+  }, [pickedId, upperId, linked, linksHere, leftRef, rightRef]);
+
+  const otherHalf = (half: 'left' | 'right') => (half === 'left' ? 'right' : 'left');
+  const tapUpper = (nodeId: string, half: 'left' | 'right') => {
+    if (linking) {
+      relinkTo(nodeId);
+      return;
+    }
+    setLowerPick(null);
+    setCardSide(otherHalf(half));
+    select(nodeId === upperId ? {} : { nodeId });
+  };
+  const tapLower = (nodeId: string, half: 'left' | 'right') => {
+    if (linking || !loaded) return;
+    select({});
+    setCardSide(otherHalf(half));
+    setLowerPick(nodeId === lowerId ? null : { open: doc, doc: loaded, nodeId });
+  };
+  const card = (from: KrDocument | null, nodeId: string | undefined, close: () => void) => {
+    const summary = from && nodeId ? describeFunction(from, nodeId) : undefined;
+    return from && summary ? (
+      <WordDetailCard
+        doc={from}
+        summary={summary}
+        onClose={close}
+        className={`vc-reveal${cardSide === 'right' ? ' at-right' : ''}`}
+      >
+        {linksHere?.map && (
+          <div className="kr-reveal-counterpart">
+            {from.language === 'hbo' ? 'Septuagint' : 'Hebrew'}:{' '}
+            {linkOfNode(linksHere.map, from, nodeId!)?.text ?? 'no linked word'}
+          </div>
+        )}
+      </WordDetailCard>
+    ) : null;
+  };
 
   // Each pane is labelled with its source AND the verses it actually spans —
   // the two sources split sentences differently, so the references can differ
@@ -128,20 +225,35 @@ export function SourceCompareView() {
         {hebrew && (
           <a href={SWETE_CREDIT[1]} target="_blank" rel="noreferrer">Swete credits</a>
         )}
+        {linksHere && (
+          <span className="vc-links-note">
+            {linksHere.map ? 'Word links are approximate.' : 'Word links could not be loaded.'}
+          </span>
+        )}
         {!paired && (
           <label className="field inline">
-            <span>Right pane</span>
+            <span>Lower pane</span>
             <select value={secondary} onChange={(e) => setCompareSource(e.target.value as SyntaxSourceId)}>
               {SYNTAX_SOURCES.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.label}
-                  {s.id === primary ? ' (same as left)' : ''}
+                  {s.id === primary ? ' (same as upper)' : ''}
                 </option>
               ))}
             </select>
           </label>
         )}
         <div className="vc-compare-actions">
+          {paired && isFlippable(diagramMode) && (
+            <label className="vc-link-toggle" title="Lay the Hebrew diagram out in English reading direction">
+              <input
+                type="checkbox"
+                checked={flipDiagram}
+                onChange={(e) => setFlipDiagram(e.target.checked)}
+              />
+              Hebrew left to right
+            </label>
+          )}
           <label className="vc-link-toggle">
             <input type="checkbox" checked={linked} onChange={(e) => setLinked(e.target.checked)} />
             Link scrolling
@@ -160,7 +272,14 @@ export function SourceCompareView() {
           mode={diagramMode}
           title={leftTitle}
           onScrollSync={onLeftScroll}
-        />
+          rtl={upperRtl}
+          onWordTap={tapUpper}
+          onWordHover={(nodeId) => setHover(nodeId ? { upper: true, nodeId } : null)}
+          linkedNodeIds={upperLinked}
+          selectedNodeId={upperId}
+        >
+          {card(doc, upperId, () => select({}))}
+        </StaticDiagramFrame>
         {rightDoc ? (
           <StaticDiagramFrame
             ref={rightRef}
@@ -168,7 +287,14 @@ export function SourceCompareView() {
             mode={diagramMode}
             title={rightTitle}
             onScrollSync={onRightScroll}
-          />
+            rtl={lowerRtl}
+            onWordTap={tapLower}
+            onWordHover={(nodeId) => setHover(nodeId ? { upper: false, nodeId } : null)}
+            linkedNodeIds={lowerLinked}
+            selectedNodeId={lowerId}
+          >
+            {card(loaded, lowerId, () => setLowerPick(null))}
+          </StaticDiagramFrame>
         ) : (
           <div className="vc-frame">
             <div className="vc-frame-head">{rightLabel}</div>
