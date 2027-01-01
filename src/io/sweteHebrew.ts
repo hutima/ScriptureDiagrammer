@@ -115,7 +115,7 @@ const indexes = new WeakMap<SweteTrees, Map<string, string[]>>();
  * the book is run through the same steps as `loadSweteHebrew`, so the two
  * directions agree, unlisted (same number) verses included.
  */
-function greekIndex(map: LxxVerseMap, trees: SweteTrees): Map<string, string[]> {
+export function greekIndex(map: LxxVerseMap, trees: SweteTrees): Map<string, string[]> {
   let index = indexes.get(trees);
   if (!index) {
     index = new Map();

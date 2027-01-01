@@ -10,6 +10,7 @@ import {
   type SyntaxSourceId,
 } from '@/io';
 import { loadHebrewSwete, loadSweteHebrew } from '@/io/sweteHebrew';
+import { linkedNodes, linkOfNode, loadWordLinks, type WordLinks } from '@/io/sweteLinks';
 import { sweteRefOfTitle } from '@/io/sweteExpand';
 import { SWETE_CREDIT } from '@/io/sweteCredit';
 import { StaticDiagramFrame } from '@/ui/contested/StaticDiagramFrame';
@@ -29,7 +30,9 @@ import { WordDetailCard } from './WordDetailCard';
  *
  * A word can be selected in either pane. The upper pane shows the open document,
  * so its selection IS the store's; the lower pane's document is not in the store,
- * so its selection lives here, where no editing action can reach it.
+ * so its selection lives here, where no editing action can reach it. Between
+ * Greek and Hebrew, the word selected (or under the mouse) also marks the word it
+ * is linked to in the other pane (`loadWordLinks`).
  */
 export function SourceCompareView() {
   const doc = useEditorStore((s) => s.doc);
@@ -128,6 +131,42 @@ export function SourceCompareView() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [lowerId]);
+  // ---- word links between the two texts ----------------------------------
+  const [links, setLinks] = useState<{ of: KrDocument; map: WordLinks | null } | null>(null);
+  useEffect(() => {
+    if (!paired || !loaded) return;
+    let live = true;
+    loadWordLinks(doc, loaded).then(
+      (map) => live && setLinks({ of: loaded, map }),
+      () => live && setLinks({ of: loaded, map: null }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [paired, doc, loaded]);
+  const linksHere = paired && links?.of === loaded ? links : null;
+  const [hover, setHover] = useState<{ upper: boolean; nodeId: string } | null>(null);
+  const [upperLinked, lowerLinked] = useMemo(() => {
+    const map = linksHere?.map;
+    const active = hover ?? (upperId ? { upper: true, nodeId: upperId } : lowerId ? { upper: false, nodeId: lowerId } : null);
+    if (!map || !loaded || !active) return [];
+    const keys = linkOfNode(map, active.upper ? doc : loaded, active.nodeId)?.keys ?? [];
+    return active.upper ? [undefined, linkedNodes(loaded, keys)] : [linkedNodes(doc, keys), undefined];
+  }, [linksHere, hover, upperId, lowerId, doc, loaded]);
+  // Selecting a word brings its counterpart into view. Not while the scrolling is
+  // linked: that would move the word just tapped.
+  const pickedId = upperId ?? lowerId;
+  useEffect(() => {
+    if (linked || !pickedId || !linksHere?.map) return;
+    const pane = (upperId ? rightRef : leftRef).current;
+    const word = pane?.querySelector('.vc-linked-rect');
+    if (!pane || !word) return;
+    const box = pane.getBoundingClientRect();
+    const at = word.getBoundingClientRect();
+    if (at.left < box.left || at.right > box.right) pane.scrollLeft += at.left - box.left - box.width / 2;
+    if (at.top < box.top || at.bottom > box.bottom) pane.scrollTop += at.top - box.top - box.height / 2;
+  }, [pickedId, upperId, linked, linksHere, leftRef, rightRef]);
+
   const otherHalf = (half: 'left' | 'right') => (half === 'left' ? 'right' : 'left');
   const tapUpper = (nodeId: string, half: 'left' | 'right') => {
     if (linking) {
@@ -152,7 +191,14 @@ export function SourceCompareView() {
         summary={summary}
         onClose={close}
         className={`vc-reveal${cardSide === 'right' ? ' at-right' : ''}`}
-      />
+      >
+        {linksHere?.map && (
+          <div className="kr-reveal-counterpart">
+            {from.language === 'hbo' ? 'Septuagint' : 'Hebrew'}:{' '}
+            {linkOfNode(linksHere.map, from, nodeId!)?.text ?? 'no linked word'}
+          </div>
+        )}
+      </WordDetailCard>
     ) : null;
   };
 
@@ -178,6 +224,11 @@ export function SourceCompareView() {
         </span>
         {hebrew && (
           <a href={SWETE_CREDIT[1]} target="_blank" rel="noreferrer">Swete credits</a>
+        )}
+        {linksHere && (
+          <span className="vc-links-note">
+            {linksHere.map ? 'Word links are approximate.' : 'Word links could not be loaded.'}
+          </span>
         )}
         {!paired && (
           <label className="field inline">
@@ -223,6 +274,8 @@ export function SourceCompareView() {
           onScrollSync={onLeftScroll}
           rtl={upperRtl}
           onWordTap={tapUpper}
+          onWordHover={(nodeId) => setHover(nodeId ? { upper: true, nodeId } : null)}
+          linkedNodeIds={upperLinked}
           selectedNodeId={upperId}
         >
           {card(doc, upperId, () => select({}))}
@@ -236,6 +289,8 @@ export function SourceCompareView() {
             onScrollSync={onRightScroll}
             rtl={lowerRtl}
             onWordTap={tapLower}
+            onWordHover={(nodeId) => setHover(nodeId ? { upper: false, nodeId } : null)}
+            linkedNodeIds={lowerLinked}
             selectedNodeId={lowerId}
           >
             {card(loaded, lowerId, () => setLowerPick(null))}

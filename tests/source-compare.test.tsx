@@ -14,6 +14,12 @@ vi.mock('@/io/sweteHebrew', () => ({
   loadSweteHebrew: async () => ({ doc: null, reference: '' }),
 }));
 
+const links = vi.hoisted(() => ({ map: new Map<string, unknown>() }));
+vi.mock('@/io/sweteLinks', async (original) => ({
+  ...(await original<Record<string, unknown>>()),
+  loadWordLinks: async () => links.map,
+}));
+
 const store = useEditorStore;
 const hebrew = () => maculaHebrewToDocuments(
   readFileSync('tests/fixtures-macula-hebrew-gen-1-1.xml', 'utf8'), { book: 'Genesis' },
@@ -70,6 +76,23 @@ describe('SourceCompareView — word selection', () => {
     expect(document.querySelector('.kr-reveal')).toBeTruthy();
     await act(async () => store.getState().loadDocument({ ...hebrew(), id: 'wlc_other' }));
     expect(document.querySelector('.kr-reveal')).toBeNull();
+  });
+
+  it('marks and names the linked word in the other pane, on tap and under the mouse', async () => {
+    const lowerToken = (lower.doc as KrDocument).tokens[0]!;
+    links.map = new Map([['t_o010010010031', { keys: [lowerToken.id], text: lowerToken.surface, by: 'form' }]]);
+    const { upper, lower: lowerPane } = await show();
+    const god = upper.querySelector('[data-node-id="w_o010010010031"]')!;
+    fireEvent.pointerOver(god, { pointerType: 'mouse' });
+    expect(lowerPane.querySelectorAll('.vc-linked-rect')).toHaveLength(1);
+    fireEvent.pointerOver(upper.querySelector('svg')!, { pointerType: 'mouse' });
+    expect(lowerPane.querySelector('.vc-linked-rect')).toBeNull();
+    tap(upper, god);
+    expect(lowerPane.querySelectorAll('.vc-linked-rect')).toHaveLength(1);
+    expect(upper.querySelector('.kr-reveal-counterpart')!.textContent).toBe(`Septuagint: ${lowerToken.surface}`);
+    tap(upper, upper.querySelector('[data-node-id="w_o010010010041"]')!);
+    expect(upper.querySelector('.kr-reveal-counterpart')!.textContent).toBe('Septuagint: no linked word');
+    expect(screen.getByText('Word links are approximate.')).toBeTruthy();
   });
 
   it('offers the Hebrew flip only where the layout has a direction', async () => {

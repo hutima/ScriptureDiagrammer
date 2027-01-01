@@ -63,13 +63,17 @@ export const StaticDiagramFrame = forwardRef<
      * unaffected — this frame stays generic; the caller decides what a tap means.
      */
     onWordTap?: (nodeId: string, half: 'left' | 'right') => void;
+    /** The word a mouse is over, or undefined when it leaves the words. */
+    onWordHover?: (nodeId: string | undefined) => void;
     /** The word drawn as selected. */
     selectedNodeId?: string;
+    /** Words drawn as the counterpart of a word elsewhere. */
+    linkedNodeIds?: Set<string>;
     /** Content laid over the frame, outside its scrolling (a detail card). */
     children?: ReactNode;
   }
 >(function StaticDiagramFrame(
-  { doc, mode, diff = null, title, onScrollSync, highlightFills, rtl, zoomable = false, onWordTap, selectedNodeId, children },
+  { doc, mode, diff = null, title, onScrollSync, highlightFills, rtl, zoomable = false, onWordTap, onWordHover, selectedNodeId, linkedNodeIds, children },
   ref,
 ) {
   const layout = useMemo(
@@ -205,6 +209,14 @@ export const StaticDiagramFrame = forwardRef<
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
         onPointerCancel={cancelDrag}
+        {...(onWordHover && {
+          onPointerOver: (e: React.PointerEvent) => {
+            if (e.pointerType !== 'mouse' || drag.current) return;
+            const word = (e.target as Element).closest?.('[data-node-id]');
+            onWordHover(word?.getAttribute('data-node-id') ?? undefined);
+          },
+          onPointerLeave: () => onWordHover(undefined),
+        })}
       >
         <svg
           className={`diagram-paper${hebrew ? ' hebrew' : ''}`}
@@ -295,19 +307,23 @@ export const StaticDiagramFrame = forwardRef<
             // Guided-mode highlight swash: a soft fill behind the glyph, mirroring
             // the live canvas's `hlByNode` painting (drawn under any diff outline).
             const hlFill = el.nodeId ? nodeFills?.get(el.nodeId) : undefined;
+            const mark = !el.nodeId
+              ? null
+              : el.nodeId === selectedNodeId ? 'selected' : linkedNodeIds?.has(el.nodeId) ? 'linked' : null;
             return (
               // `data-node-id` is the hit target for `onWordTap`: it sits on the
               // whole group (glyph + any highlight rect) so a tap anywhere on the
               // word — not just the exact text glyph — resolves to its node.
               <g key={el.id} data-node-id={el.nodeId}>
-                {el.nodeId && el.nodeId === selectedNodeId && !el.rotate && (
+                {mark && (
                   <rect
-                    className="vc-selected-rect"
+                    className={`vc-${mark}-rect`}
                     x={bx - 3}
                     y={el.y - size * 0.72 - 2}
                     width={w + 6}
                     height={size * 0.95 + 4}
                     rx={3}
+                    {...(el.rotate ? { transform: `rotate(${el.rotate} ${el.x} ${el.y})` } : {})}
                   />
                 )}
                 {hlFill && (
@@ -335,7 +351,7 @@ export const StaticDiagramFrame = forwardRef<
                     below); a rotated word lies ALONG its own slant, where a halo
                     would erase the line under its tails, so it never gets one. */}
                 <text
-                  className={`kr-text${el.nodeId && el.nodeId === selectedNodeId ? ' selected' : ''}`}
+                  className={`kr-text${mark === 'selected' ? ' selected' : ''}`}
                   x={el.x}
                   y={el.y}
                   textAnchor={el.anchor}

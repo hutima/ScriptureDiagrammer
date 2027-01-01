@@ -143,7 +143,8 @@ export async function cacheOtChapter(book: OtBook, chapter: number): Promise<boo
   }
 }
 
-async function fetchChapterXml(book: OtBook, chapter: number): Promise<string> {
+/** The chapter's Lowfat XML, for a caller that needs more than the documents hold. */
+export async function fetchChapterXml(book: OtBook, chapter: number): Promise<string> {
   const file = chapterFile(book, chapter);
   // Prefer a bundled copy (instant, offline); fall back to the upstream source.
   for (const url of [localBase() + file, SOURCE_BASE + file]) {

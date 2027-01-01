@@ -2572,6 +2572,10 @@ button.mc-code.glossed:hover {
 .vc-frame-scroll:active { cursor: grabbing; }
 .vc-tappable [data-node-id] { cursor: pointer; }
 .vc-selected-rect { fill: color-mix(in srgb, var(--hl, #17935a) 30%, transparent); }
+/* The counterpart, in the other text, of the word selected or pointed at. */
+.vc-linked-rect { fill: color-mix(in srgb, #2563eb 20%, transparent); stroke: #2563eb; stroke-width: 1; }
+.vc-links-note { font-size: 12px; color: var(--muted); }
+.kr-reveal-counterpart { margin-top: 3px; color: #a9c7ff; }
 /* The comparison's word card sits in the pane its word is in, in the half the
    word is not, so it never covers the word just tapped. */
 .vc-reveal { left: 14px; right: auto; transform: none; max-width: min(360px, calc(50% - 20px)); }
