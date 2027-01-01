@@ -24,7 +24,7 @@ Word links (`src/io/lxxHebrewLinks.ts`, adapter `src/io/sweteLinks.ts`): selecti
 
 Measured on Genesis 1, Psalm 23, Isaiah 53, Jeremiah 31 and 46, and on six chapters not used to write the rules (Exodus 20, Deuteronomy 6, Ruth 1, 1 Samuel 17, Proverbs 8, Jonah 2): 4268 of 5460 Hebrew and 4531 of 5550 Greek words are linked, and `correctTags` changed 257 Hebrew words. Links between unlike parts of speech fell from 97 to 43, most of those left being "this", which is no error. Jeremiah 46:1 and 46:26 have no Greek in the verse map. MACULA's Greek tags exchange χ and ξ, which the matcher allows for.
 
-Genesis 1:1 (`iss_gen_1_1_construct`) is shown over verses 1–3: רֵאשִׁית governs the whole clause of v. 1, and the phrase hangs on the main clause of v. 3 (Rashi, NJPS) or v. 2 (Ibn Ezra). `npm run contested:check` warns when an overlay gives a word two heads or makes a loop (`structureFaults`).
+Genesis 1:1 (`iss_gen_1_1_construct`) is shown over verses 1–3: רֵאשִׁית governs the whole clause of v. 1, and the phrase hangs on the main clause of v. 3 (Rashi, NJPS) or v. 2 (Ibn Ezra). `npm run contested:check` warns when an overlay gives a word two heads or makes a loop (`structureFaults`). It fails when an overlay changes nothing. An issue whose overlays cannot touch the open document is not offered: SBLGNT Romans 9:5 shows only in its guide, where the sentences are merged.
 
 > Fixed Lowfat word loss in coordinated prepositional phrases. See [cause, validation and regression tests](docs/lowfat-import-lost-words.md).
 

@@ -165,7 +165,7 @@ const RAW = {
       label: '“our great God and Savior Jesus Christ” — one referent or two',
       shortLabel: 'God and Savior',
       summary:
-        'The base tree groups Σωτῆρος as a conjunct of Θεοῦ and places Χριστοῦ Ἰησοῦ in apposition to Θεοῦ — one referent (“our great God and Savior, [namely] Jesus Christ”). An alternate attaches Χριστοῦ Ἰησοῦ and ἡμῶν to Σωτῆρος instead — two referents (“the great God, and our Savior Jesus Christ”).',
+        'The base tree groups Σωτῆρος as a conjunct of Θεοῦ and places Χριστοῦ Ἰησοῦ in apposition to Θεοῦ — one referent (“our great God and Savior, [namely] Jesus Christ”). An alternate attaches Χριστοῦ Ἰησοῦ, ἡμῶν and the clause “who gave himself for us” to Σωτῆρος instead — two referents (“the great God, and our Savior Jesus Christ”).',
       affectedTokenIds: [
         't_560020130100010',
         't_560020130110010',
@@ -180,7 +180,7 @@ const RAW = {
         'w_560020130130010',
         'w_560020130150010',
       ],
-      affectedRelationIds: ['r_s17_33', 'r_s17_35', 'r_s17_38'],
+      affectedRelationIds: ['r_s17_33', 'r_s17_35', 'r_s17_38', 'r_s17_44', 'r_s17_60'],
       defaultReading: {
         label: 'One referent (Granville Sharp)',
         description: 'Χριστοῦ Ἰησοῦ stands in apposition to Θεοῦ; God and Savior both describe Jesus Christ.',
@@ -1084,14 +1084,18 @@ const RAW = {
       shortLabel: 'two referents',
       interpretation: 'God the Father and the Savior Jesus Christ are distinguished.',
       description:
-        'Χριστοῦ Ἰησοῦ and ἡμῶν attach to Σωτῆρος rather than Θεοῦ, distinguishing “the great God” from “our Savior Jesus Christ”.',
+        'Χριστοῦ Ἰησοῦ and ἡμῶν attach to Σωτῆρος rather than Θεοῦ, distinguishing “the great God” from “our Savior Jesus Christ”. “Who gave himself for us” (v. 14) then describes Christ Jesus alone.',
       sourceType: 'syntax-only',
       confidence: 'low',
       syntaxPatch: {
         relations: {
           update: {
             r_s17_38: { headId: 'w_560020130130010' },
-            r_s17_35: { headId: 'w_560020130130010' },
+            r_s17_35: { headId: 'w_560020130130010', type: 'genitive' },
+            // v. 14 describes Christ, and its ἵνα clause says why he gave himself;
+            // the base hangs both on Θεοῦ.
+            r_s17_44: { headId: 'w_560020130150010' },
+            r_s17_60: { headId: 'w_560020140020010', type: 'adverbial' },
           },
         },
       },

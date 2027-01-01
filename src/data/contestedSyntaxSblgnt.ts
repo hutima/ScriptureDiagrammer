@@ -613,41 +613,6 @@ const RAW: { issues: unknown[]; readings: unknown[] } = {
       "sourceId": "macula-greek-sblgnt-lowfat",
     },
     {
-      "id": "iss_phil_1_1_syn_sblgnt",
-      "passageId": "sblgnt_philippians_0",
-      "verseRef": "Philippians 1:1",
-      "kind": "attachment",
-      "sourceType": "syntax-only",
-      "severity": "note",
-      "label": "Attachment of σὺν ἐπισκόποις καὶ διακόνοις",
-      "shortLabel": "σὺν-phrase",
-      "summary": "The base tree attaches “with overseers and deacons” to the participle οὖσιν (the saints who are at Philippi). An alternate attaches it to ἁγίοις, listing the overseers and deacons as co-addressees of the greeting.",
-      "affectedTokenIds": [
-        "t_n50001001017",
-        "t_n50001001018",
-        "t_n50001001020",
-        "t_n50001001009",
-        "t_n50001001014",
-      ],
-      "affectedNodeIds": [
-        "w_n50001001017",
-        "w_n50001001009",
-        "w_n50001001014",
-      ],
-      "affectedRelationIds": [
-        "r_s0_19",
-      ],
-      "defaultReading": {
-        "label": "Attaches to οὖσιν",
-        "description": "The σὺν-phrase modifies the participle οὖσιν (“being… with…”).",
-        "parseSummary": "οὖσιν → σύν (adverbial)",
-      },
-      "alternateReadingIds": [
-        "alt_phil_1_1_to_saints_sblgnt",
-      ],
-      "sourceId": "macula-greek-sblgnt-lowfat",
-    },
-    {
       "id": "iss_phil_2_6_harpagmos_sblgnt",
       "passageId": "sblgnt_philippians_19",
       "verseRef": "Philippians 2:6",
@@ -847,7 +812,7 @@ const RAW: { issues: unknown[]; readings: unknown[] } = {
       "severity": "major",
       "label": "“our great God and Savior Jesus Christ” — one referent or two",
       "shortLabel": "God and Savior",
-      "summary": "The base tree groups Σωτῆρος as a conjunct of Θεοῦ and places Ἰησοῦ Χριστοῦ in apposition to Θεοῦ — one referent (“our great God and Savior, [namely] Jesus Christ”). An alternate attaches Ἰησοῦ Χριστοῦ and ἡμῶν to Σωτῆρος instead — two referents (“the great God, and our Savior Jesus Christ”).",
+      "summary": "The base tree groups Σωτῆρος as a conjunct of Θεοῦ and places Ἰησοῦ Χριστοῦ in apposition to Θεοῦ — one referent (“our great God and Savior, [namely] Jesus Christ”). An alternate attaches Ἰησοῦ Χριστοῦ, ἡμῶν and the clause “who gave himself for us” to Σωτῆρος instead — two referents (“the great God, and our Savior Jesus Christ”).",
       "affectedTokenIds": [
         "t_n56002013010",
         "t_n56002013011",
@@ -862,7 +827,7 @@ const RAW: { issues: unknown[]; readings: unknown[] } = {
         "w_n56002013013",
         "w_n56002013015",
       ],
-      "affectedRelationIds": ["r_s17_60", "r_s17_62", "r_s17_65"],
+      "affectedRelationIds": ["r_s17_60", "r_s17_62", "r_s17_65", "r_s17_66", "r_s17_67"],
       "defaultReading": {
         "label": "One referent (Granville Sharp)",
         "description": "Ἰησοῦ Χριστοῦ stands in apposition to Θεοῦ; God and Savior both describe Jesus Christ.",
@@ -1549,27 +1514,6 @@ const RAW: { issues: unknown[]; readings: unknown[] } = {
       "sourceId": "macula-greek-sblgnt-lowfat",
     },
     {
-      "id": "alt_phil_1_1_to_saints_sblgnt",
-      "issueId": "iss_phil_1_1_syn_sblgnt",
-      "passageId": "sblgnt_philippians_0",
-      "label": "Attaches to ἁγίοις (co-addressees)",
-      "shortLabel": "to the saints",
-      "interpretation": "Overseers and deacons are addressed alongside the saints.",
-      "description": "The σὺν-phrase modifies ἁγίοις — the letter is to the saints, together with the overseers and deacons — rather than the participle οὖσιν.",
-      "sourceType": "syntax-only",
-      "syntaxPatch": {
-        "relations": {
-          "update": {
-            "r_s0_19": {
-              "headId": "w_n50001001009",
-            },
-          },
-        },
-      },
-      "confidence": "medium",
-      "sourceId": "macula-greek-sblgnt-lowfat",
-    },
-    {
       "id": "alt_phil_2_6_rapienda_sblgnt",
       "issueId": "iss_phil_2_6_harpagmos_sblgnt",
       "passageId": "sblgnt_philippians_19",
@@ -1799,14 +1743,18 @@ const RAW: { issues: unknown[]; readings: unknown[] } = {
       "label": "Two referents (God; and Savior Jesus Christ)",
       "shortLabel": "two referents",
       "interpretation": "God the Father and the Savior Jesus Christ are distinguished.",
-      "description": "Ἰησοῦ Χριστοῦ and ἡμῶν attach to Σωτῆρος rather than Θεοῦ, distinguishing “the great God” from “our Savior Jesus Christ”.",
+      "description": "Ἰησοῦ Χριστοῦ and ἡμῶν attach to Σωτῆρος rather than Θεοῦ, distinguishing “the great God” from “our Savior Jesus Christ”. “Who gave himself for us” (v. 14) then describes Jesus Christ alone.",
       "sourceType": "syntax-only",
       "confidence": "low",
       "syntaxPatch": {
         "relations": {
           "update": {
             "r_s17_65": { "headId": "w_n56002013013" },
-            "r_s17_62": { "headId": "w_n56002013013" },
+            "r_s17_62": { "headId": "w_n56002013013", "type": "genitive" },
+            // The base makes θεοῦ an apposition to the v. 14 clause. Here the glory
+            // is God's, and the clause describes Jesus Christ.
+            "r_s17_66": { "headId": "w_n56002013008", "type": "genitive" },
+            "r_s17_67": { "headId": "w_n56002013015", "type": "adjectival" },
           },
         },
       },

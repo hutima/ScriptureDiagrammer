@@ -630,7 +630,8 @@ export class SentenceConverter {
         if (cls === 'pp') {
           if (constituents(c).some((x) => x.getAttribute('class') === 'prep')) members.push(c);
           else collect(c); // a nested pp-coordination wrapper: flatten its members
-        } else if (cls === 'conj' || cls === 'adv') {
+        } else {
+          // οὐ, ἀλλά, καί, and μόνον, which the source tags as an adjective.
           connectors.push(c);
         }
       }
@@ -1259,12 +1260,16 @@ export function lowfatToDocuments(xml: string, opts: LowfatDocOptions = {}): KrD
   const docs: KrDocument[] = [];
 
   sentences.forEach((sentence, i) => {
-    const topWg = sentence.querySelector('wg');
-    const wordCount = sentence.querySelectorAll('w').length;
-    if (!topWg && wordCount) throw new Error(`${book} sentence ${i + 1}: ${wordCount} words but no word group`);
+    const words = Array.from(sentence.querySelectorAll('w'));
+    const wordCount = words.length;
+    // A one-word sentence has no word group around it (ἔρρωσθε, Acts 15:29).
+    const topWg = sentence.querySelector('wg') ?? words[0];
     if (!topWg) return;
     const conv = new SentenceConverter(`s${i}_`, opts.dialect ?? greekDialect);
     const rootId = conv.convert(topWg);
+    // A shape the walk does not know must not cost a word, or the whole book:
+    // add what it missed, for `rescueOrphans` to attach.
+    if (conv.tokens.length < wordCount) for (const w of words) conv.convert(w);
     if (conv.tokens.length !== wordCount) {
       throw new Error(`${book} sentence ${i + 1}: ${wordCount} words but ${conv.tokens.length} tokens`);
     }
