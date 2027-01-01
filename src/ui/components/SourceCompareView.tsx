@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useEditorStore } from '@/state';
-import { describeFunction, docDirection, glossDoc } from '@/domain/model';
+import { describeFunction, glossDoc } from '@/domain/model';
 import type { KrDocument } from '@/domain/schema';
 import {
   loadSourcePassage,
@@ -14,6 +14,7 @@ import { sweteRefOfTitle } from '@/io/sweteExpand';
 import { SWETE_CREDIT } from '@/io/sweteCredit';
 import { StaticDiagramFrame } from '@/ui/contested/StaticDiagramFrame';
 import { useLinkedDiagramView } from '@/ui/contested/useLinkedDiagramView';
+import { isFlippable, useReadingEdge } from '@/ui/contested/useReadingEdge';
 import { WordDetailCard } from './WordDetailCard';
 
 /**
@@ -108,18 +109,8 @@ export function SourceCompareView() {
     () => (loaded ? (gloss ? glossDoc(loaded) : loaded) : null),
     [gloss, loaded],
   );
-  // Only these two modes are laid out right-to-left (see `layoutForMode`).
-  const flippable = diagramMode === 'kellogg-reed' || diagramMode === 'phrase-block';
-  const rtl = flippable && !flipDiagram;
-  // A right-to-left diagram is read from its right edge, any other from its left.
-  useLayoutEffect(() => {
-    const el = rightRef.current;
-    if (el && rightDoc?.language === 'hbo') el.scrollLeft = rtl ? el.scrollWidth : 0;
-  }, [rightDoc, diagramMode, rightRef, rtl]);
-  useLayoutEffect(() => {
-    const el = leftRef.current;
-    if (el && leftDoc.language === 'hbo') el.scrollLeft = rtl ? el.scrollWidth : 0;
-  }, [leftDoc, diagramMode, leftRef, rtl]);
+  const upperRtl = useReadingEdge(leftRef, leftDoc, diagramMode);
+  const lowerRtl = useReadingEdge(rightRef, rightDoc, diagramMode);
 
   // ---- word selection: one word at a time across the two panes -----------
   const [lowerPick, setLowerPick] = useState<{ open: KrDocument; doc: KrDocument; nodeId: string } | null>(null);
@@ -202,7 +193,7 @@ export function SourceCompareView() {
           </label>
         )}
         <div className="vc-compare-actions">
-          {paired && flippable && (
+          {paired && isFlippable(diagramMode) && (
             <label className="vc-link-toggle" title="Lay the Hebrew diagram out in English reading direction">
               <input
                 type="checkbox"
@@ -230,7 +221,7 @@ export function SourceCompareView() {
           mode={diagramMode}
           title={leftTitle}
           onScrollSync={onLeftScroll}
-          rtl={docDirection(leftDoc) === 'rtl' ? rtl : undefined}
+          rtl={upperRtl}
           onWordTap={tapUpper}
           selectedNodeId={upperId}
         >
@@ -243,7 +234,7 @@ export function SourceCompareView() {
             mode={diagramMode}
             title={rightTitle}
             onScrollSync={onRightScroll}
-            rtl={docDirection(rightDoc) === 'rtl' ? rtl : undefined}
+            rtl={lowerRtl}
             onWordTap={tapLower}
             selectedNodeId={lowerId}
           >

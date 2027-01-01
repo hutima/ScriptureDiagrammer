@@ -9,3 +9,4 @@ export * from './apply';
 export * from './diff';
 export * from './userVariants';
 export * from './align';
+export { structureFaults } from './structure';

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useEditorStore } from '@/state';
-import { describeFunction } from '@/domain/model';
+import type { describeFunction } from '@/domain/model';
 import type { KrDocument } from '@/domain/schema';
 import { sourceOfDoc } from '@/io/sources';
 

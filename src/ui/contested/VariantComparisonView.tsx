@@ -6,6 +6,7 @@ import { StaticDiagramFrame } from './StaticDiagramFrame';
 import { BlockOutlineFrame } from './BlockOutlineFrame';
 import { DifferenceLegend } from './DifferenceLegend';
 import { useLinkedDiagramView } from './useLinkedDiagramView';
+import { useReadingEdge } from './useReadingEdge';
 
 /**
  * Desktop comparison: the base 1904/WLC parse on top, the
@@ -52,6 +53,9 @@ export function VariantComparisonView() {
     () => (gloss && previewDoc ? glossDoc(previewDoc) : previewDoc),
     [gloss, previewDoc],
   );
+
+  const baseRtl = useReadingEdge(leftRef, baseShow, diagramMode);
+  const variantRtl = useReadingEdge(rightRef, variantShow, diagramMode);
 
   if (!previewDoc || !reading || !variantShow) return null;
 
@@ -104,6 +108,7 @@ export function VariantComparisonView() {
             <StaticDiagramFrame
               ref={leftRef}
               doc={baseShow}
+              rtl={baseRtl}
               mode={diagramMode}
               diff={diff}
               title="Base parse"
@@ -112,6 +117,7 @@ export function VariantComparisonView() {
             <StaticDiagramFrame
               ref={rightRef}
               doc={variantShow}
+              rtl={variantRtl}
               mode={diagramMode}
               diff={diff}
               title={`Alternate: ${reading.shortLabel ?? reading.label}`}
