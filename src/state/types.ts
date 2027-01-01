@@ -10,6 +10,9 @@ import type { DocumentSummary } from '@/persistence';
  * the view; the store only holds the toggle + chosen secondary source so the
  * picker control and the diagram stay in sync.
  */
+/** One pane above the other (the default: diagrams run sideways), or two columns. */
+export type ComparePaneLayout = 'stacked' | 'side-by-side';
+
 export interface SourceCompareState {
   on: boolean;
   /** The secondary source rendered in the right pane. */
@@ -217,6 +220,8 @@ export interface EditorState {
    * a no-op on left-to-right texts. Persisted (a global view preference).
    */
   flipDiagram: boolean;
+  /** How every two-pane comparison arranges its panes. Persisted. */
+  comparePaneLayout: ComparePaneLayout;
   /**
    * Show English glosses instead of the Greek/Hebrew words in the structural
    * diagrams (Kellogg-Reed / Phrase-Block / Dependency). The PARSE stays the

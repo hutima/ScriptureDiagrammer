@@ -47,7 +47,7 @@ as overlays** — using the smallest representation that captures the difference
 (review · semantic · syntax · punctuation · textual). A discreet badge appears
 only on passages with contested data; a panel explains the issue in neutral
 language, you can **preview** an alternate (never saved) or **compare it
-in two stacked panes** with linked scrolling and difference highlighting, and on desktop
+in two panes**, stacked or side by side, with linked scrolling and difference highlighting, and on desktop
 **adopt** a structural alternate as your custom parse. Some Guided Exploration
 passages (e.g., Colossians 2:11–12) showcase an alternate reading to illustrate
 a contested decision. Curated issues are

@@ -5,12 +5,12 @@ import { getReadingById, diffBaseAndAlternate, alignedDiff } from '@/domain/cont
 import { StaticDiagramFrame } from './StaticDiagramFrame';
 import { BlockOutlineFrame } from './BlockOutlineFrame';
 import { DifferenceLegend } from './DifferenceLegend';
-import { useLinkedDiagramView } from './useLinkedDiagramView';
-import { useReadingEdge } from './useReadingEdge';
+import { ComparePanes, PaneLayoutToggle } from './ComparePanes';
+import { useComparePanes } from './useComparePanes';
 
 /**
- * Desktop comparison: the base 1904/WLC parse on top, the
- * selected alternate below it, in the SAME diagram mode, with linked
+ * Desktop comparison: the base 1904/WLC parse first, the
+ * selected alternate second, in the SAME diagram mode, with linked
  * scrolling and subtle difference highlighting. Only the changed elements are
  * outlined — never the whole passage.
  */
@@ -43,8 +43,6 @@ export function VariantComparisonView() {
     return diffBaseAndAlternate(baseDoc, previewDoc, reading);
   }, [reading, previewDoc, baseDoc, preferAppDiff]);
 
-  const { leftRef, rightRef, onLeftScroll, onRightScroll } = useLinkedDiagramView(linked);
-
   // English-gloss display (structure unchanged; diff stays computed on the real
   // docs since their ids are identical). Morphology keeps the source language.
   const gloss = glossMode && diagramMode !== 'morphology';
@@ -54,8 +52,8 @@ export function VariantComparisonView() {
     [gloss, previewDoc],
   );
 
-  const baseRtl = useReadingEdge(leftRef, baseShow, diagramMode);
-  const variantRtl = useReadingEdge(rightRef, variantShow, diagramMode);
+  const panes = useComparePanes(linked, baseShow, variantShow, diagramMode);
+  const { leftRef, rightRef, onLeftScroll, onRightScroll } = panes;
 
   if (!previewDoc || !reading || !variantShow) return null;
 
@@ -67,6 +65,7 @@ export function VariantComparisonView() {
         </span>
         <DifferenceLegend />
         <div className="vc-compare-actions">
+          <PaneLayoutToggle panes={panes} />
           <label className="vc-link-toggle">
             <input type="checkbox" checked={linked} onChange={(e) => setLinked(e.target.checked)} />
             Link scrolling
@@ -81,51 +80,50 @@ export function VariantComparisonView() {
           </button>
         </div>
       </div>
-      <div className="variant-compare-frames">
+      <ComparePanes panes={panes} titles={['Base parse', `Alternate: ${reading.shortLabel ?? reading.label}`]}>
         {diagramMode === 'phrase-block' ? (
-          <>
-            <BlockOutlineFrame
-              ref={leftRef}
-              baseDoc={baseShow}
-              variantDoc={variantShow}
-              role="base"
-              diff={diff}
-              title="Base parse"
-              onScrollSync={onLeftScroll}
-            />
-            <BlockOutlineFrame
-              ref={rightRef}
-              baseDoc={baseShow}
-              variantDoc={variantShow}
-              role="variant"
-              diff={diff}
-              title={`Alternate: ${reading.shortLabel ?? reading.label}`}
-              onScrollSync={onRightScroll}
-            />
-          </>
+          <BlockOutlineFrame
+            ref={leftRef}
+            baseDoc={baseShow}
+            variantDoc={variantShow}
+            role="base"
+            diff={diff}
+            title="Base parse"
+            onScrollSync={onLeftScroll}
+          />
         ) : (
-          <>
-            <StaticDiagramFrame
-              ref={leftRef}
-              doc={baseShow}
-              rtl={baseRtl}
-              mode={diagramMode}
-              diff={diff}
-              title="Base parse"
-              onScrollSync={onLeftScroll}
-            />
-            <StaticDiagramFrame
-              ref={rightRef}
-              doc={variantShow}
-              rtl={variantRtl}
-              mode={diagramMode}
-              diff={diff}
-              title={`Alternate: ${reading.shortLabel ?? reading.label}`}
-              onScrollSync={onRightScroll}
-            />
-          </>
+          <StaticDiagramFrame
+            ref={leftRef}
+            doc={baseShow}
+            rtl={panes.leftRtl}
+            mode={diagramMode}
+            diff={diff}
+            title="Base parse"
+            onScrollSync={onLeftScroll}
+          />
         )}
-      </div>
+        {diagramMode === 'phrase-block' ? (
+          <BlockOutlineFrame
+            ref={rightRef}
+            baseDoc={baseShow}
+            variantDoc={variantShow}
+            role="variant"
+            diff={diff}
+            title={`Alternate: ${reading.shortLabel ?? reading.label}`}
+            onScrollSync={onRightScroll}
+          />
+        ) : (
+          <StaticDiagramFrame
+            ref={rightRef}
+            doc={variantShow}
+            rtl={panes.rightRtl}
+            mode={diagramMode}
+            diff={diff}
+            title={`Alternate: ${reading.shortLabel ?? reading.label}`}
+            onScrollSync={onRightScroll}
+          />
+        )}
+      </ComparePanes>
     </div>
   );
 }
